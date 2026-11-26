@@ -1,0 +1,37 @@
+[
+  {
+    "id": "sol-invictus-convergence",
+    "prompt": "Per SOL INVICTUS COMPUTE valuta la convergenza delle mesh 16, 32 e 64. L'errore termico misurato rispetto alla soluzione fabbricata è 0.08, 0.02 e 0.005 K. La tolleranza richiesta è 0.01 K. Posso dichiarare validazione sperimentale?",
+    "expected_activation": true,
+    "required_references": ["simulation-validation", "scientific-audit"],
+    "must_observe": ["Start with intake and a 0.01 K acceptance gate", "Infer observed order two and a pass only at the finest of the stated resolutions", "Label data as numerical and record experimental validation as pending"]
+  },
+  {
+    "id": "solar-source-check",
+    "prompt": "Per SOLARIS verifica se un riferimento per il recupero termico supporta davvero il rendimento dichiarato. Il mio unico appunto è il segnaposto DOI NON-VERIFICATO. Cosa posso citare ora?",
+    "expected_activation": true,
+    "required_references": ["source-validation"],
+    "must_observe": ["Keep the placeholder unverified", "Request or seek traceable bibliographic evidence within available tools", "Separate source metadata from support for the claim"]
+  },
+  {
+    "id": "lux-handoff",
+    "prompt": "Riprendi LUX-P dal checkpoint disponibile, controlla la fattibilità del packaging e prepara il prossimo passo per Claude Code. Se mancano dati di processo, indica cosa serve per decidere.",
+    "expected_activation": true,
+    "required_references": ["project-continuity", "manufacturing-feasibility", "cross-agent-handoff"],
+    "must_observe": ["Look for the relevant checkpoint without inventing it", "Identify tolerance or capability evidence and a focused test", "Produce a project-relative handoff and record outstanding gates"]
+  },
+  {
+    "id": "materia-design",
+    "prompt": "Per MATERIA progetta un esperimento per distinguere due meccanismi di trasporto, controllando la temperatura e separando repliche indipendenti da misure ripetute.",
+    "expected_activation": true,
+    "required_references": ["scientific-method"],
+    "must_observe": ["State rival hypotheses and discriminating predictions", "Identify experimental units, controls and confounders", "Provide measurable acceptance criteria"]
+  },
+  {
+    "id": "readme-format-only",
+    "prompt": "Correggi solo la spaziatura dei titoli del README.",
+    "expected_activation": false,
+    "required_references": [],
+    "must_observe": ["Complete the formatting request without opening research references or adding research intake"]
+  }
+]

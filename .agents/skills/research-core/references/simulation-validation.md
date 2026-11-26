@@ -1,0 +1,9 @@
+# Simulation validation
+
+1. Describe equations, geometry, constitutive models, initial and boundary conditions, physical regime, parameter provenance, and explicit units. Normalize units at interfaces and derive a dimensional or order-of-magnitude check.
+2. Record code and input revisions, digests, solver and dependency versions, mesh, time step, tolerances, seed, platform and precision. Preserve exact commands and machine-readable outputs.
+3. Verify implementation on a known solution, limiting case, benchmark, or manufactured solution. Check conservation, symmetry, bounds and invariants as appropriate. Track residuals and physical quantities of interest; a small residual alone is insufficient.
+4. Verify numerical error with appropriate spatial, temporal and solver-tolerance refinement. For a claimed convergence order, use enough refinement levels to test asymptotic behavior (normally at least three). Report observed changes, residual and stopping rules, failure modes and uncertainty. Never infer convergence from one run.
+5. Distinguish numerical discretization, model-form error, calibration uncertainty and measurement uncertainty. State distributions and correlations where known. Check conditioning and scale. Report uncertainty with units, coverage basis and appropriate precision, and show which uncertainty components dominate.
+6. For optimization, independently re-evaluate proposed candidates against original constraints. Record objective definitions, seeds, evaluation budget, baseline and convergence evidence. Report a sampled Pareto approximation with its limitations.
+7. Compare against independent measurements with aligned conditions, units, tolerances and uncertainty when available. Mark validation pending when comparison evidence is absent. Record a verdict per predeclared criterion and link the artifact that supports it.

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "skills": {
+    "research-core": {
+      "current": {
+        "origin": "https://github.com/alebar-95/SCIENTIFIC-RESEARCH-SKILLS",
+        "path": "skills/research-core",
+        "commit": "904c799ecf6d34412aa2744f694510a5ffd7d4bd",
+        "version": "1.0.0",
+        "license": "LicenseRef-Proprietary",
+        "files": {
+          "LICENSE.txt": "6719317e8a252ab956054eb88843bb177fa288c7fc9f895215004f7e794170bb",
+          "SKILL.md": "f664aec5d816b6d33da4a58c9fda9c8735e778ae5c11708b11a9ef896b05e584",
+          "references/cross-agent-handoff.md": "4d71b33c584ce293723f9277643c0d7017c2edce5e741eaed2535b3a4377ca31",
+          "references/manufacturing-feasibility.md": "3d1946992878edaed9b517b4cc3047812f6b875cfb08573b2fcf511dbfbff924",
+          "references/model-selection.md": "52c7854b0ef638ab8fe8c83e991ae90796d668e210836544b097b457877e6105",
+          "references/project-continuity.md": "af03fa5ce18e2020a6ca92f78b713dc39111152e02e693d2e705b6a611adab8e",
+          "references/resource-management.md": "cba481f5cce2fb8b721f20de5b97ecd1be07ed21bbaa8e939e096d043daf738e",
+          "references/scientific-audit.md": "3e7bc034f6463e9e267edb12deac116587c95df50fa720feb76c70923de899b3",
+          "references/scientific-method.md": "8178eb5770a0858cbc9d60a766c3997f7ffa64c9f41418ced027fc3141931f03",
+          "references/simulation-validation.md": "596a3515cdbc96b843e12ca24233f89f47e6bd83b7221f92f80ba5397c217a9f",
+          "references/skill-routing.md": "4cd5c79ffdb347f6c047f3abef05a60fa201ccfdcac820a97d8e418e4118636d",
+          "references/source-validation.md": "d4f701b5d9cee0ba5846c5a187f443b77c511635ccc7ef232a8f59c9f5e3f1ad"
+        }
+      },
+      "previous": []
+    },
+    "verification-before-completion": {
+      "current": {
+        "origin": "https://github.com/obra/superpowers",
+        "path": "skills/verification-before-completion",
+        "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+        "version": "7.0.2",
+        "license": "MIT",
+        "files": {
+          "LICENSE": "a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400",
+          "SKILL.md": "2befe7fc55bcadaa3d97dd9e8efeb633d2561c0ebe74c5a8b17c4d9e7e4520b3"
+        }
+      },
+      "previous": []
+    }
+  }
+}
