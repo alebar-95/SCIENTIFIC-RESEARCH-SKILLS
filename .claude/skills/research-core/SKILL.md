@@ -4,7 +4,7 @@ description: Guide rigorous scientific and engineering research, including physi
 license: LICENSE.txt
 compatibility: Portable Markdown instructions for Codex and Claude Code. Project tools and evidence are used only when available and authorized.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # RESEARCH-CORE
@@ -25,6 +25,7 @@ Use this workflow for work that changes a scientific claim, model, validated res
 | --- | --- |
 | Hypotheses, rival explanations, experimental design | [Scientific method](references/scientific-method.md) |
 | Model or reasoning effort selection | [Model selection](references/model-selection.md) |
+| Context saturation, compaction, session restart | [Context management](references/context-management.md) |
 | Large context, expensive compute or parallel work | [Resource management](references/resource-management.md) |
 | Choosing skills, libraries or agent delegation | [Skill routing](references/skill-routing.md) |
 | Numerical modeling, optimization, convergence, uncertainty | [Simulation validation](references/simulation-validation.md) |
@@ -40,4 +41,4 @@ Open only the rows needed for the work. Follow deeper references only to resolve
 
 Label each claim as **hypothesis**, **theoretical result**, **numerical result**, or **experimental validation**. Identify which evidence was inspected, newly generated, reused or unavailable. Never invent sources, DOI records, simulations, measurements or outcomes. Keep numerical verification distinct from comparison to physical measurements. Record failures and unmet acceptance criteria.
 
-Update the project checkpoint after significant work, including partial results and blockers. Prepare a file-based handoff when the work changes agents, hosts or sessions and context would be lost. Record paths, versions, units, checks and the next reproducible action.
+Preserve the relevant checkpoint before compaction, session closure, or host transfer. Update the project checkpoint after significant work, including partial results and blockers. Prepare a file-based handoff when the work changes agents, hosts or sessions and context would be lost. Record paths, versions, units, checks and the next reproducible action.

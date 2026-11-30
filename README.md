@@ -1,6 +1,6 @@
-# RESEARCH-CORE v1.0.0
+# RESEARCH-CORE v1.1.0
 
-Agent Skill proprietaria per la ricerca scientifica e ingegneristica in Codex e Claude Code. La skill guida l'impostazione delle attività, il riuso selettivo delle evidenze, la verifica numerica e il passaggio di consegne. Le istruzioni interne sono in inglese. [Skill e riferimenti](skills/research-core/SKILL.md)
+Agent Skill proprietaria per la ricerca scientifica e ingegneristica in Codex e Claude Code. La skill guida l'impostazione delle attività, il riuso selettivo delle evidenze, la verifica numerica, la compattazione e la ripresa della ricerca. Le istruzioni interne sono in inglese. [Skill e riferimenti](skills/research-core/SKILL.md)
 
 I progetti di riferimento sono SOL INVICTUS COMPUTE e DIGITAL, LUX-P, LUX-N, LUX-All-in, SOLARIS, MATERIA e MES. Il nucleo è documentale e va usato con i simulatori, i dati e i permessi del singolo progetto.
 
@@ -12,6 +12,10 @@ I progetti di riferimento sono SOL INVICTUS COMPUTE e DIGITAL, LUX-P, LUX-N, LUX
 4. Se vuoi un richiamo nelle istruzioni del progetto, integra [AGENTS.md](templates/AGENTS.md) e [CLAUDE.md](templates/CLAUDE.md) nelle istruzioni esistenti alla radice. Il rilevamento implicito dipende dalla superficie, dalla configurazione e dal modello. I casi inclusi permettono di verificare il comportamento su ciascun host.
 
 [Formato Agent Skills](https://agentskills.io/specification) · [Codex Skills](https://developers.openai.com/codex/skills) · [Claude Code Skills](https://code.claude.com/docs/en/skills)
+
+## Distribuzione automatica
+
+La repository centrale verifica e distribuisce le versioni approvate tramite pull request distinte per progetto. Il registro contiene i cinque progetti verificati su GitHub, tutti inizialmente disabilitati. Il flusso parte da una release stabile approvata oppure manualmente con dry-run. L'attivazione in produzione richiede un test reale su un progetto autorizzato. [Configurazione e prova interamente da GitHub Web](docs/distribuzione-github.md)
 
 ## Verifica e sincronizzazione
 
@@ -35,6 +39,8 @@ Gli aggiornamenti sono applicati per singola copia. Dopo un errore, risolvi la c
 3. Esegui `sync.py --dry-run`, `sync.py`, `validate.py` e i test. Committa lockfile e copie nella stessa modifica. I validatori lavorano offline. La provenienza dal commit upstream si verifica in sede di revisione confrontando i file fissati.
 4. Rivedi tutte e tre le copie, i testi licenza e la matrice di audit. Il protocollo di benchmark si esegue separatamente con i modelli e gli strumenti effettivamente disponibili.
 
-**Limiti della prima release.** Le skill differite non sono distribuite e i pacchetti scientifici non sono prerequisiti della distribuzione. Lo smoke test della scoperta automatica richiede sessioni reali in entrambi gli host. Il validatore controlla il sottoinsieme di frontmatter usato dall'inventario approvato. La CI definisce una matrice Linux, macOS e Windows. Il benchmark è un protocollo da eseguire e non contiene misure di risparmio.
+**Limiti della prima release.** Le skill differite non sono distribuite e i pacchetti scientifici non sono prerequisiti della distribuzione. Lo smoke test della scoperta automatica richiede sessioni reali in entrambi gli host. Il validatore controlla il sottoinsieme di frontmatter usato dall'inventario approvato. La CI definisce una matrice Linux, macOS e Windows. I test di compattazione inclusi sono casi comportamentali da provare sugli host. I comandi e gli hook variano per superficie. La skill non installa hook. Il benchmark è un protocollo da eseguire e non contiene misure di risparmio.
 
 [Audit delle candidate](docs/candidate-audit.md) · [Protocollo benchmark e attivazione](docs/benchmark.md) · [Changelog](CHANGELOG.md)
+
+Per i controlli host sono stati consultati la specifica Agent Skills e i sorgenti ufficiali dei due host. [Specifica Agent Skills](https://github.com/agentskills/agentskills/blob/main/docs/specification.mdx) · [Codex CLI](https://github.com/openai/codex/blob/main/codex-rs/tui/src/slash_command.rs) · [Changelog Claude Code](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)

@@ -1,0 +1,115 @@
+name: Distribute approved skills
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable release tag, e.g. research-core-v1.1.0
+        required: true
+        type: string
+      repository:
+        description: Optional enabled owner/repository (blank selects all enabled targets)
+        required: false
+        type: string
+      dry_run:
+        description: Preview only, with a read-only GitHub App token
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: approved-skill-distribution
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: >-
+      github.repository == 'alebar-95/SCIENTIFIC-RESEARCH-SKILLS' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'release' && !github.event.release.prerelease))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.approve.outputs.tag }}
+      commit: ${{ steps.approve.outputs.commit }}
+      targets: ${{ steps.approve.outputs.targets }}
+      has_targets: ${{ steps.approve.outputs.has_targets }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify release and select authorized repositories
+        id: approve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          SELECTED_REPOSITORY: ${{ inputs.repository }}
+          RELEASE_COMMIT: ${{ github.event_name == 'release' && github.sha || '' }}
+        run: |
+          python3 -B scripts/rollout.py prepare --tag "$RELEASE_TAG" \
+            --repository "$SELECTED_REPOSITORY" --expected-commit "$RELEASE_COMMIT"
+
+  distribute:
+    needs: prepare
+    if: needs.prepare.outputs.has_targets == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: skill-distribution
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        target: ${{ fromJSON(needs.prepare.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        id: app
+        with:
+          client-id: ${{ vars.SKILL_DISTRIBUTION_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SKILL_DISTRIBUTION_APP_PRIVATE_KEY }}
+          owner: ${{ matrix.target.owner }}
+          repositories: ${{ matrix.target.name }}
+          permission-contents: ${{ inputs.dry_run && 'read' || 'write' }}
+          permission-pull-requests: ${{ inputs.dry_run && 'read' || 'write' }}
+      - name: Verify target and prepare or open its pull request
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TARGET_REPOSITORY: ${{ matrix.target.full_name }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          RELEASE_COMMIT: ${{ needs.prepare.outputs.commit }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: |
+          gh auth setup-git --hostname github.com
+          flags=()
+          if [[ "$DRY_RUN" == true ]]; then flags+=(--dry-run); fi
+          python3 -B scripts/rollout.py deliver --repository "$TARGET_REPOSITORY" \
+            --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT" "${flags[@]}" \
+            --report "${RUNNER_TEMP}/rollout.json"
+      - name: Record failures before the distribution step
+        if: failure()
+        env:
+          TARGET_REPOSITORY: ${{ matrix.target.full_name }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          if [[ ! -f "${RUNNER_TEMP}/rollout.json" ]]; then
+            jq -n --arg repository "$TARGET_REPOSITORY" --arg tag "$RELEASE_TAG" \
+              '{repository: $repository, tag: $tag, result: "prerequisite-failed"}' > "${RUNNER_TEMP}/rollout.json"
+            printf '### %s\n\nPrerequisite failed. Inspect the job log.\n' "$TARGET_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload target report
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: rollout-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/rollout.json
+          if-no-files-found: ignore
+          retention-days: 14

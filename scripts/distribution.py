@@ -7,7 +7,7 @@ import re
 import shutil
 import stat
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +29,8 @@ class Release:
     version: str
     license: str
     files: dict[str, str]
+    source_paths: dict[str, str] = field(default_factory=dict)
+    version_file: str | None = None
 
 
 @dataclass(frozen=True)
@@ -70,9 +72,11 @@ def valid_relative_path(path):
     )
 
 
-def parse_release(data):
-    if not isinstance(data, dict) or set(data) != set(Release.__annotations__):
-        raise DistributionError("release fields do not match schema 1")
+def parse_release(data, schema):
+    optional = {"source_paths", "version_file"} if schema == 2 else set()
+    required = set(Release.__annotations__) - {"source_paths", "version_file"}
+    if not isinstance(data, dict) or not required <= data.keys() <= required | optional:
+        raise DistributionError(f"release fields do not match schema {schema}")
     release = Release(**data)
     patterns = {
         "origin": r"https://github\.com/[\w.-]+/[\w.-]+",
@@ -93,6 +97,14 @@ def parse_release(data):
         if not valid_relative_path(path) or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
             raise DistributionError(f"invalid portable path or SHA-256: {path}")
     check_path_collisions(files)
+    if not isinstance(release.source_paths, dict) or any(
+        path not in files or not isinstance(source, str) or not valid_relative_path(source)
+        for path, source in release.source_paths.items()
+    ):
+        raise DistributionError("invalid upstream file mapping")
+    version_file = release.version_file
+    if version_file is not None and (not isinstance(version_file, str) or not valid_relative_path(version_file)):
+        raise DistributionError("invalid upstream version file")
     if not any(path.split("/")[-1].startswith("LICENSE") for path in files):
         raise DistributionError("release must include its license notice")
     return release
@@ -116,7 +128,7 @@ def load_lock(root):
     if path_kind(path) != "file":
         raise DistributionError(f"missing lockfile: {path}")
     data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
-    if not isinstance(data, dict) or set(data) != {"schema", "skills"} or type(data["schema"]) is not int or data["schema"] != 1:
+    if not isinstance(data, dict) or set(data) != {"schema", "skills"} or type(data["schema"]) is not int or data["schema"] not in (1, 2):
         raise DistributionError("unsupported lockfile schema")
     if not isinstance(data["skills"], dict) or "research-core" not in data["skills"]:
         raise DistributionError("lockfile must include research-core")
@@ -126,7 +138,10 @@ def load_lock(root):
             raise DistributionError(f"invalid skill name: {name}")
         if not isinstance(item, dict) or set(item) != {"current", "previous"} or not isinstance(item["previous"], list):
             raise DistributionError(f"{name}: expected current and previous releases")
-        skills.append(Skill(name, parse_release(item["current"]), tuple(map(parse_release, item["previous"]))))
+        schema = data["schema"]
+        current = parse_release(item["current"], schema)
+        previous = tuple(parse_release(record, schema) for record in item["previous"])
+        skills.append(Skill(name, current, previous))
     return skills
 
 
@@ -182,12 +197,23 @@ def verified_source(root, skill):
     return files
 
 
+def reject_case_aliases(target, path):
+    current = target
+    for component in path.relative_to(target).parts:
+        if path_kind(current) == "directory":
+            for entry in current.iterdir():
+                if entry.name.casefold() == component.casefold() and entry.name != component:
+                    raise DistributionError(f"case-insensitive managed path conflict: {entry}")
+        current /= component
+
+
 def plan(source, target, *, allow_update):
     changes = []
     for skill in load_lock(source):
         files = verified_source(source, skill)
         for destination in DESTINATIONS:
             path = target / destination / skill.name
+            reject_case_aliases(target, path)
             installed = read_tree(path)
             baseline = None if installed is None else hashes(installed)
             if baseline is not None and baseline != skill.current.files:

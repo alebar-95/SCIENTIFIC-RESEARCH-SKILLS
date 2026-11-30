@@ -21,6 +21,7 @@ from distribution import (
 
 CORE_REFERENCES = {
     "scientific-method",
+    "context-management",
     "model-selection",
     "resource-management",
     "skill-routing",
@@ -56,7 +57,10 @@ def validate_skill(skill, files):
     if missing := links - files.keys():
         raise DistributionError(f"{skill.name}: broken references: {', '.join(sorted(missing))}")
     if skill.name == "research-core":
-        expected = {f"references/{name}.md" for name in CORE_REFERENCES}
+        references = CORE_REFERENCES
+        if skill.current.version == "1.0.0":
+            references = references - {"context-management"}
+        expected = {f"references/{name}.md" for name in references}
         if missing := expected - links:
             raise DistributionError(f"{skill.name}: missing reference routes: {', '.join(sorted(missing))}")
         if f'  version: "{skill.current.version}"' not in frontmatter.splitlines():
