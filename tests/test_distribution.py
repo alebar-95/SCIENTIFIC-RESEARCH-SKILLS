@@ -36,9 +36,9 @@ class DistributionTests(unittest.TestCase):
         current = entry["current"]
         entry["previous"].append(dict(current))
         path = self.source / "skills/research-core/SKILL.md"
-        updated = path.read_bytes().replace(b'version: "1.0.0"', b'version: "1.0.1"')
+        updated = path.read_bytes().replace(f'version: "{current["version"]}"'.encode(), b'version: "99.0.0"')
         path.write_bytes(updated)
-        current.update(commit="f" * 40, version="1.0.1", files=current["files"] | hashes({"SKILL.md": updated}))
+        current.update(commit="f" * 40, version="99.0.0", files=current["files"] | hashes({"SKILL.md": updated}))
         self.lock.write_text(json.dumps(data), encoding="utf-8")
         return updated
 
@@ -145,6 +145,15 @@ class DistributionTests(unittest.TestCase):
         with self.assertRaisesRegex(DistributionError, "symbolic link"):
             self.distribute()
         self.assertEqual(list(outside.iterdir()), [])
+
+    def test_case_insensitive_copy_conflict_leaves_project_untouched(self):
+        local = self.target / ".claude/skills/Research-Core"
+        local.mkdir(parents=True)
+        (local / "SKILL.md").write_bytes(b"local")
+        with self.assertRaisesRegex(DistributionError, "case-insensitive managed path conflict"):
+            self.distribute()
+        self.assertFalse((self.target / ".agents").exists())
+        self.assertEqual((local / "SKILL.md").read_bytes(), b"local")
 
     def test_active_distribution_blocks_writes(self):
         (self.target / ".research-core-sync.lock").mkdir()

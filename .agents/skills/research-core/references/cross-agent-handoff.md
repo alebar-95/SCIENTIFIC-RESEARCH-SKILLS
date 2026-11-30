@@ -4,9 +4,11 @@ Write a short handoff in the authorized project store and link it from the check
 
 - Project, task ID, authoring host, date, branch or revision, and goal.
 - Scope, authorization boundaries, acceptance criteria and current verdict.
-- Model, reasoning settings and selected skills as observed; receiver checks its own availability.
+- Capability tier, reasoning effort and selected skills as observed, with model identifiers only if project policy allows; receiver checks its own availability.
 - Evidence paths and digests, claim types, exact commands with redacted parameters, environment and required approvals.
 - Decisions, failed attempts, stale artifacts, pending uncertainty, and the next smallest reproducible action.
 - Ownership and file boundaries if work is concurrent.
 
 The receiver checks revision, artifact integrity and applicability, then resumes from the next action. Escalate conflicting decisions with evidence and preserve both histories until reconciled. Keep credentials, confidential source excerpts, private session state and unsupported absolute paths out of portable handoffs.
+
+For handoffs caused by context saturation or session closure, follow [context management](context-management.md). Confirm which pending changes the receiving host can actually access before assigning the next action.
