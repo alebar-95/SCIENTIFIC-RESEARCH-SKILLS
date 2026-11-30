@@ -24,7 +24,8 @@ def command(*args, cwd=ROOT, raw=False):
 
 
 def git(repo, *args, raw=False):
-    return command("git", "-c", "core.hooksPath=/dev/null", *args, cwd=repo, raw=raw)
+    return command("git", "-c", "core.hooksPath=/dev/null", "-c", "core.autocrlf=false",
+                   *args, cwd=repo, raw=raw)
 
 
 def api(path):

@@ -18,4 +18,15 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -B scripts/validate.py
-      - run: python -B -m unittest discover -s tests -v
+      - name: Run unit and integration tests
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! python -B -m unittest discover -s tests -v 2>&1 | tee "$RUNNER_TEMP/skill-tests.log"; then
+            while IFS= read -r line; do
+              if [[ "$line" == ERROR:* || "$line" == FAIL:* ]]; then
+                printf '::error::%s\n' "$line"
+              fi
+            done < "$RUNNER_TEMP/skill-tests.log"
+            exit 1
+          fi
