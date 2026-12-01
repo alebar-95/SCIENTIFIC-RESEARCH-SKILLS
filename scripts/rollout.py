@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 from distribution import DESTINATIONS, ROOT, DistributionError, load_lock, plan, run_distribution, unique_object
+from mirror import apply_mirror, plan_mirror, snapshot, verify_mirror_index
 from validate import validate
 
 CENTRAL = "alebar-95/SCIENTIFIC-RESEARCH-SKILLS"
@@ -125,9 +126,9 @@ def paths_in_diff(repo, *args):
     return git(repo, "diff", "--no-renames", "--name-only", "-z", *args, raw=True).decode().split("\0")[:-1]
 
 
-def check_paths(paths, managed):
-    if any(not any(path.startswith(prefix + "/") for prefix in managed) for path in paths):
-        raise DistributionError("rollout changed a file outside the managed skill directories")
+def check_paths(paths, managed, files=()):
+    if any(path not in files and not any(path.startswith(prefix + "/") for prefix in managed) for path in paths):
+        raise DistributionError("rollout changed a file outside the managed skill package")
 
 
 def verify_git_payload(repo, source, ref):
@@ -173,11 +174,38 @@ def publish(repo, base, branch, tag, commit):
     body = (f"Distribuzione di `{tag}` dalla [release canonica](https://github.com/{CENTRAL}/releases/tag/{tag}).\n\n"
             f"Commit verificato: `{commit}`. Gli hash SHA-256 e la provenienza sono registrati "
             f"nel [lockfile canonico](https://github.com/{CENTRAL}/blob/{commit}/skills-lock.json).\n\n"
-            "La modifica riguarda solo le skill gestite nelle due directory di destinazione. "
+            "La modifica riguarda le skill gestite e il mirror locale approvato, se presente. "
             "Il merge spetta a chi mantiene il progetto.")
     return command("gh", "api", "--method", "POST", f"repos/{repo}/pulls", "--jq", ".html_url",
                    "-f", f"head={branch}", "-f", f"base={base}",
                    "-f", f"title=Distribuisci {tag}", "-f", f"body={body}")
+
+
+def check_remote(project, branch, expected):
+    value = git(project, "ls-remote", "--heads", "origin", branch).split()
+    if not value or value[0] != expected:
+        raise DistributionError("target branch moved during preparation; retry")
+
+
+def commit_rollout(project, message, commit):
+    git(project, "-c", "user.name=Research Core Distribution",
+        "-c", "user.email=research-core-distribution@users.noreply.github.com",
+        "commit", "--quiet", "-m", message, "-m", f"Source: {commit}")
+
+
+def repair_existing(project, ref, sha, base, initial, message, commit, mirror, dry_run, link):
+    git(project, "checkout", "--quiet", "--detach", sha)
+    apply_mirror(project, mirror)
+    git(project, "add", "-A", "--", *mirror.changes)
+    check_paths(paths_in_diff(project, "--cached"), (), mirror.changes)
+    verify_mirror_index(git, project, mirror)
+    if dry_run:
+        return "would-repair", link
+    check_remote(project, f"refs/heads/{base}", initial)
+    check_remote(project, ref, sha)
+    commit_rollout(project, message, commit)
+    git(project, "push", "origin", f"HEAD:{ref}")
+    return "repaired", link
 
 
 def deliver(source, repo, tag, commit, dry_run, temporary):
@@ -195,11 +223,13 @@ def deliver(source, repo, tag, commit, dry_run, temporary):
         f"https://github.com/{repo}.git", str(project))
     initial = git(project, "rev-parse", "HEAD")
     changes = plan(source, project, allow_update=True)
-    if all(change.action == "unchanged" for change in changes):
+    prefixes, mirror = plan_mirror(git, source, project, commit)
+    if all(change.action == "unchanged" for change in changes) and not (mirror and mirror.changes):
         verify_git_payload(project, source, initial)
         return "unchanged", None
 
     managed = sorted({change.target.relative_to(project).as_posix() for change in changes})
+    extra = sorted(mirror.previous.keys() | mirror.desired.keys()) if mirror else []
     pending = list(list_rollout_prs(repo))
     if any(pr["head"]["ref"] != branch or pr["base"]["ref"] != base for pr in pending) or len(pending) > 1:
         raise DistributionError("another rollout PR is open; resolve it before retrying")
@@ -217,19 +247,45 @@ def deliver(source, repo, tag, commit, dry_run, temporary):
         git(project, "fetch", "--quiet", "--no-tags", "origin", ref)
         if git(project, "rev-parse", "FETCH_HEAD") != sha:
             raise DistributionError("rollout branch moved while reading; retry")
+        original_message = f"Distribute {tag}"
+        repair_message = f"Repair mirror for {tag}"
+        message = git(project, "show", "-s", "--format=%B", sha)
         parents = git(project, "rev-list", "--parents", "-n", "1", sha).split()
-        if len(parents) != 2 or git(project, "show", "-s", "--format=%B", sha) != f"Distribute {tag}\n\nSource: {commit}":
+        if len(parents) != 2:
             raise DistributionError("existing rollout branch has unrecognized history")
+        original = sha
         parent = parents[1]
+        if message == f"{repair_message}\n\nSource: {commit}":
+            original = parent
+            first = git(project, "rev-list", "--parents", "-n", "1", original).split()
+            if len(first) != 2:
+                raise DistributionError("existing rollout repair has unrecognized history")
+            parent = first[1]
+            check_paths(paths_in_diff(project, original, sha), (), extra)
+        if git(project, "show", "-s", "--format=%B", original) != f"{original_message}\n\nSource: {commit}":
+            raise DistributionError("existing rollout branch has unrecognized history")
         git(project, "merge-base", "--is-ancestor", parent, initial)
-        check_paths(paths_in_diff(project, parent, sha), managed)
-        if paths_in_diff(project, parent, initial, "--", *managed):
+        check_paths(paths_in_diff(project, parent, sha), managed, extra)
+        if paths_in_diff(project, parent, initial, "--", *managed, *extra):
             raise DistributionError("the target modified managed skill paths after this rollout was created")
         verify_git_payload(project, source, sha)
+        if pending and pending[0]["head"]["sha"] != sha:
+            raise DistributionError("rollout PR moved while reading; retry")
+        link = pending[0]["html_url"] if pending else None
+        if mirror:
+            branch_mirror = snapshot(git, project, sha, prefixes)
+            if branch_mirror != mirror.desired:
+                if original != sha or not mirror.changes or branch_mirror != mirror.previous:
+                    raise DistributionError("existing rollout mirror differs from both approved snapshots")
+                check_paths(paths_in_diff(project, parent, sha), managed)
+                state, repair_link = repair_existing(
+                    project, ref, sha, base, initial, repair_message, commit, mirror, dry_run, link
+                )
+                if pending or dry_run:
+                    return state, repair_link
+                return "recovered", publish(repo, base, branch, tag, commit)
         if pending:
-            if pending[0]["head"]["sha"] != sha:
-                raise DistributionError("rollout PR moved while reading; retry")
-            return "already-open", pending[0]["html_url"]
+            return "already-open", link
         if dry_run:
             return "would-recover", None
         return "recovered", publish(repo, base, branch, tag, commit)
@@ -239,17 +295,19 @@ def deliver(source, repo, tag, commit, dry_run, temporary):
     for message in run_distribution(project, dry_run=False, allow_update=True, source=source):
         print(message)
     validate(project, source)
-    check_paths(paths_in_diff(project, "HEAD"), managed)
-    git(project, "add", "--", *managed)
-    check_paths(paths_in_diff(project, "--cached"), managed)
+    mirror_changes = mirror.changes if mirror else []
+    if mirror_changes:
+        apply_mirror(project, mirror)
+    check_paths(paths_in_diff(project, "HEAD"), managed, extra)
+    git(project, "add", "-A", "--", *managed, *mirror_changes)
+    check_paths(paths_in_diff(project, "--cached"), managed, extra)
     verify_git_payload(project, source, "")
+    if mirror:
+        verify_mirror_index(git, project, mirror)
     if dry_run:
         return "would-open", None
-    current = git(project, "ls-remote", "--heads", "origin", f"refs/heads/{base}").split()
-    if not current or current[0] != initial:
-        raise DistributionError("target base moved during preparation; retry")
-    git(project, "-c", "user.name=Research Core Distribution", "-c", "user.email=research-core-distribution@users.noreply.github.com",
-        "commit", "--quiet", "-m", f"Distribute {tag}", "-m", f"Source: {commit}")
+    check_remote(project, f"refs/heads/{base}", initial)
+    commit_rollout(project, f"Distribute {tag}", commit)
     # An empty lease requires that the remote ref does not exist. It cannot replace
     # an existing branch even if another writer creates it after the read above.
     git(project, "push", f"--force-with-lease={ref}:", "origin", f"HEAD:{ref}")
@@ -269,6 +327,7 @@ def main():
     delivery = modes.add_parser("deliver")
     delivery.add_argument("--tag", required=True)
     delivery.add_argument("--commit", required=True)
+    delivery.add_argument("--source", type=Path, default=ROOT)
     delivery.add_argument("--repository", required=True)
     delivery.add_argument("--dry-run", action="store_true")
     delivery.add_argument("--report", type=Path, required=True)
@@ -278,12 +337,12 @@ def main():
             commit, repos = prepare(args.tag, args.repository, args.expected_commit)
             with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
                 matrix = [{"full_name": repo, "owner": repo.split("/")[0], "name": repo.split("/")[1]} for repo in repos]
-                for key, value in {"tag": args.tag, "commit": commit, "targets": json.dumps(matrix), "has_targets": str(bool(repos)).lower()}.items():
+                for key, value in {"tag": args.tag, "commit": commit, "automation": git(ROOT, "rev-parse", "HEAD"), "targets": json.dumps(matrix), "has_targets": str(bool(repos)).lower()}.items():
                     print(f"{key}={value}", file=output)
             print(f"Approved {args.tag} ({commit}); enabled targets: {', '.join(repos) or 'none'}")
             return
         with tempfile.TemporaryDirectory() as directory:
-            state, link = deliver(ROOT, args.repository, args.tag, args.commit, args.dry_run, Path(directory).resolve())
+            state, link = deliver(args.source.resolve(), args.repository, args.tag, args.commit, args.dry_run, Path(directory).resolve())
         write_report(args, state, link)
     except (DistributionError, OSError, ValueError, subprocess.CalledProcessError) as error:
         if args.mode == "deliver":

@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -11,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import rollout
 from distribution import DistributionError, load_lock
+from mirror import LEGACY, TOOLKIT
 
 REPO = "test-team/project"
 TAG = "research-core-v1.1.0"
@@ -78,6 +80,78 @@ class RolloutTests(unittest.TestCase):
 
     def branch(self):
         return GIT(self.remote, "for-each-ref", "--format=%(refname)", REF)
+
+    def install_legacy_package(self):
+        paths = (*TOOLKIT, "skills/research-core", "skills/verification-before-completion",
+                 ".agents/skills/research-core", ".agents/skills/verification-before-completion",
+                 ".claude/skills/research-core", ".claude/skills/verification-before-completion")
+        snapshot = GIT(ROOT, "ls-tree", "-r", "--name-only", LEGACY, "--", *paths).splitlines()
+        for name in snapshot:
+            path = self.seed / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(GIT(ROOT, "show", f"{LEGACY}:{name}", raw=True))
+        self.commit_base("Approved v1.0.0 package")
+
+    def verify_local_package(self, ref):
+        project = self.path / "merged-preview"
+        GIT(self.path, "clone", "--quiet", "--single-branch", "--branch", ref, str(self.remote), str(project))
+        self.assertIn("Verified 2", subprocess.check_output(
+            [sys.executable, "-B", "scripts/validate.py"], cwd=project, text=True))
+        dry_run = subprocess.check_output(
+            [sys.executable, "-B", "scripts/sync.py", "--dry-run"], cwd=project, text=True)
+        self.assertEqual(len([line for line in dry_run.splitlines() if line.startswith("unchanged:")]), 4)
+
+    def test_rollout_updates_an_approved_local_mirror(self):
+        self.install_legacy_package()
+        other = self.seed / "skills/other-research/SKILL.md"
+        other.parent.mkdir(parents=True)
+        other.write_bytes(b"Unrelated canonical skill")
+        self.commit_base("Independent skill")
+        self.assertEqual(self.deliver(dry_run=True)[0], "would-open")
+        self.assertEqual(self.branch(), "")
+        self.assertEqual(self.deliver()[0], "opened")
+        self.verify_local_package(REF.removeprefix("refs/heads/"))
+        self.assertEqual(GIT(self.remote, "show", f"{REF}:skills/other-research/SKILL.md"),
+                         "Unrelated canonical skill")
+        self.assertEqual(self.deliver()[0], "already-open")
+
+    def test_repairs_the_same_pr_by_fast_forward_and_is_idempotent(self):
+        self.install_legacy_package()
+        with patch.object(rollout, "plan_mirror", return_value=([], None)):
+            self.assertEqual(self.deliver()[0], "opened")
+        original = GIT(self.remote, "rev-parse", REF)
+        self.assertEqual(self.deliver(dry_run=True)[0], "would-repair")
+        self.assertEqual(GIT(self.remote, "rev-parse", REF), original)
+        self.assertEqual(self.deliver()[0], "repaired")
+        self.assertEqual(GIT(self.remote, "rev-parse", f"{REF}^"), original)
+        self.assertEqual(self.publish_calls, 1)
+        self.pulls[0]["head"]["sha"] = GIT(self.remote, "rev-parse", REF)
+        self.verify_local_package(REF.removeprefix("refs/heads/"))
+        self.assertEqual(self.deliver()[0], "already-open")
+
+    def test_preserves_local_toolkit_customization(self):
+        self.install_legacy_package()
+        (self.seed / "scripts/validate.py").write_text("# local customization\n")
+        self.commit_base("Custom tool")
+        with self.assertRaisesRegex(DistributionError, "local mirror differs"):
+            self.deliver()
+        self.assertEqual(self.branch(), "")
+
+    def test_refuses_open_rollout_modified_by_project_member(self):
+        self.install_legacy_package()
+        with patch.object(rollout, "plan_mirror", return_value=([], None)):
+            self.assertEqual(self.deliver()[0], "opened")
+        GIT(self.seed, "fetch", str(self.remote), REF)
+        GIT(self.seed, "checkout", "--quiet", "--detach", "FETCH_HEAD")
+        (self.seed / "AGENTS.md").write_bytes(b"local change on rollout branch")
+        GIT(self.seed, "add", "AGENTS.md")
+        GIT(self.seed, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "Concurrent change")
+        GIT(self.seed, "push", "--quiet", str(self.remote), f"HEAD:{REF}")
+        tip = GIT(self.remote, "rev-parse", REF)
+        self.pulls[0]["head"]["sha"] = tip
+        with self.assertRaisesRegex(DistributionError, "unrecognized history"):
+            self.deliver()
+        self.assertEqual(GIT(self.remote, "rev-parse", REF), tip)
 
     def test_preview_open_and_retry_preserve_project_files(self):
         self.assertEqual(self.deliver(dry_run=True), ("would-open", None))
