@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "repositories": [
-    {"repository": "alebar-95/LUX-B4-WDM", "enabled": false},
+    {"repository": "alebar-95/LUX-B4-WDM", "enabled": true},
     {"repository": "alebar-95/MATERIA", "enabled": true},
-    {"repository": "alebar-95/SOL-INVICTUS", "enabled": false},
-    {"repository": "alebar-95/SOL-INVICTUS-DASHBOARD", "enabled": false},
-    {"repository": "alebar-95/SOLARIS", "enabled": false}
+    {"repository": "alebar-95/SOL-INVICTUS", "enabled": true},
+    {"repository": "alebar-95/SOL-INVICTUS-DASHBOARD", "enabled": true},
+    {"repository": "alebar-95/SOLARIS", "enabled": true}
   ]
 }
