@@ -36,6 +36,7 @@ jobs:
     outputs:
       tag: ${{ steps.approve.outputs.tag }}
       commit: ${{ steps.approve.outputs.commit }}
+      automation: ${{ steps.approve.outputs.automation }}
       targets: ${{ steps.approve.outputs.targets }}
       has_targets: ${{ steps.approve.outputs.has_targets }}
     steps:
@@ -69,7 +70,13 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          ref: ${{ needs.prepare.outputs.automation }}
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
           ref: ${{ needs.prepare.outputs.commit }}
+          path: approved-release
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
         id: app
@@ -91,7 +98,7 @@ jobs:
           gh auth setup-git --hostname github.com
           flags=()
           if [[ "$DRY_RUN" == true ]]; then flags+=(--dry-run); fi
-          python3 -B scripts/rollout.py deliver --repository "$TARGET_REPOSITORY" \
+          python3 -B scripts/rollout.py deliver --source approved-release --repository "$TARGET_REPOSITORY" \
             --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT" "${flags[@]}" \
             --report "${RUNNER_TEMP}/rollout.json"
       - name: Record failures before the distribution step
