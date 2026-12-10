@@ -1,5 +1,7 @@
 # RESEARCH-CORE benchmark protocol
 
+The proposed v1.1.0 versus v2 study uses the paired design below with both skill versions present in their respective arms. Its quality gate, missing-data rules and cost measures are specified in the [RC2-01 validation and benchmark plan](rc2-01/verifica-e-benchmark.md).
+
 ## Automatic activation smoke test
 
 Run each prompt in [activation-cases.json](../tests/activation-cases.json) in a fresh session per host and record host surface, build or date, revision and actual model/effort. Use an isolated test copy without the optional AGENTS.md/CLAUDE.md templates, open it at the repository root, and start with both skill trees present. Do not name or invoke the skill in the prompts. Provide no project checkpoint for the missing-evidence variant of `lux-handoff`; use the checkpoint below for the benchmark variant.

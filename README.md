@@ -4,6 +4,8 @@ Agent Skill proprietaria per la ricerca scientifica e ingegneristica in Codex e 
 
 I progetti di riferimento sono SOL INVICTUS COMPUTE e DIGITAL, LUX-P, LUX-N, LUX-All-in, SOLARIS, MATERIA e MES. Il nucleo è documentale e va usato con i simulatori, i dati e i permessi del singolo progetto.
 
+La proposta v2.0 parte dall’audit della v1.1.0 e richiede una revisione indipendente prima dell’implementazione. [Audit, architettura e checkpoint RC2-01](docs/rc2-01/README.md)
+
 ## Utilizzo dal Web
 
 1. **GitHub Web.** Apri il branch o la revisione che contiene questa release. Le copie sono già versionate e presenti in `.agents/skills/` e `.claude/skills/`. Per distribuire a un progetto autorizzato via browser, trasferisci entrambe le directory preservando la struttura interna, i file di licenza e i byte oppure usa il checkout di questa repository come progetto. Se importi il pacchetto in un'altra repository, conserva anche `skills/`, `skills-lock.json` e `scripts/` per poterlo verificare e sincronizzare. GitHub Web consente di ispezionare e proporre modifiche. Per rigenerare le copie, usa il terminale di un task Web o trasferisci gli stessi file su tutte le destinazioni e fai eseguire la verifica a GitHub Actions.
