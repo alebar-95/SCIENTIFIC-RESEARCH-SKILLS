@@ -4,10 +4,10 @@
 
 | Identità e stato | Valore |
 |---|---|
-| Run, data, autore | `RC2-01/audit-1`, 2026-12-10 UTC, Codex Web con terminale Cloud. Primo checkpoint della fase |
+| Run, data, autore | `RC2-01/audit-1`, 2026-12-10 UTC, agente Codex con terminale Cloud. Interfaccia client non esposta. Primo checkpoint della fase |
 | Baseline, tag | `main@e4302a2d490c4d28cbd579bf7ecdc447815df588`, `research-core-v1.1.0@7814b38d104f9025868e05490a70ed1fdb4ca436` |
 | Branch / PR | [PR #7](https://github.com/alebar-95/SCIENTIFIC-RESEARCH-SKILLS/pull/7), `codex/rc2-01-audit-architettura` verso `main` |
-| Revisione condivisa | Dossier verificato a `ebacf27e33e784beadfa4d042bc36f240db4af64`. Il commit di consegna aggiunge solo gli estremi della PR e la procedura di checkout in questo file. Lo SHA completo di consegna è nella descrizione della PR. Rilevare anche l’head corrente per individuare eventuali commit successivi |
+| Revisione condivisa | Dossier iniziale a `ebacf27e33e784beadfa4d042bc36f240db4af64`. Il delta alla consegna è limitato a questo checkpoint e alla precisazione della superficie Codex nella tabella host dell’audit. Lo SHA completo di consegna è nella descrizione della PR. Rilevare anche l’head corrente per individuare eventuali commit successivi |
 | Stato Git del dossier | Al commit del dossier, nessun file pertinente staged, unstaged o untracked. Nove file Markdown nel diff dalla baseline. Il trasferimento dei documenti avviene dal branch pubblicato |
 | MODELLO | Audit consigliato dal mandato GPT-6.2 se disponibile. Identità esposta dal produttore Codex basato su GPT-6. Review consigliata Claude Opus se disponibile. Il ricevente dichiara il proprio modello osservabile |
 | LIVELLO DI RAGIONAMENTO | Audit consigliato Extra High o massimo disponibile, review Max o massimo disponibile. Controllo effettivo del produttore non esposto. Il ricevente registra il proprio valore o `non osservabile` |
