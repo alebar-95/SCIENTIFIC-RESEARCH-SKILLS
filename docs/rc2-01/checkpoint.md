@@ -6,7 +6,9 @@
 |---|---|
 | Run, data, autore | `RC2-01/audit-1`, 2026-12-10 UTC, Codex Web con terminale Cloud. Primo checkpoint della fase |
 | Baseline, tag | `main@e4302a2d490c4d28cbd579bf7ecdc447815df588`, `research-core-v1.1.0@7814b38d104f9025868e05490a70ed1fdb4ca436` |
-| Branch / PR | `codex/rc2-01-audit-architettura` verso `main`. Risolvere numero e SHA pubblicati con la prima lettura sotto |
+| Branch / PR | [PR #7](https://github.com/alebar-95/SCIENTIFIC-RESEARCH-SKILLS/pull/7), `codex/rc2-01-audit-architettura` verso `main` |
+| Revisione condivisa | Dossier verificato a `ebacf27e33e784beadfa4d042bc36f240db4af64`. Il commit di consegna aggiunge solo gli estremi della PR e la procedura di checkout in questo file. Lo SHA completo di consegna è nella descrizione della PR. Rilevare anche l’head corrente per individuare eventuali commit successivi |
+| Stato Git del dossier | Al commit del dossier, nessun file pertinente staged, unstaged o untracked. Nove file Markdown nel diff dalla baseline. Il trasferimento dei documenti avviene dal branch pubblicato |
 | MODELLO | Audit consigliato dal mandato GPT-6.2 se disponibile. Identità esposta dal produttore Codex basato su GPT-6. Review consigliata Claude Opus se disponibile. Il ricevente dichiara il proprio modello osservabile |
 | LIVELLO DI RAGIONAMENTO | Audit consigliato Extra High o massimo disponibile, review Max o massimo disponibile. Controllo effettivo del produttore non esposto. Il ricevente registra il proprio valore o `non osservabile` |
 | Metodo | `research-core` e `verification-before-completion`, contesto selettivo su centrale, lock, casi v1, metadati dei soli percorsi gestiti dei target. Nessuna simulazione |
@@ -16,13 +18,17 @@
 
 ### Prima lettura
 
-Da un checkout della centrale con accesso alla PR, registrare head remoto prima di leggere il diff. Usare un checkout pulito su quel commit, separato da eventuali modifiche di altri owner. Su una superficie senza terminale aprire in GitHub **Commits** e **Files changed** allo stesso SHA. Se branch o oggetti richiesti sono inaccessibili, registrare `BLOCKED` e il locator mancante.
+Da un clone della centrale con accesso alla PR, registrare l’head remoto. Se manca un checkout dedicato, i comandi seguenti ne creano uno in un percorso libero. Confrontare `git rev-parse HEAD` con `headRefOid` prima di leggere il diff. Su una superficie senza terminale aprire in GitHub **Commits** e **Files changed** allo stesso SHA. Se branch o oggetti richiesti sono inaccessibili, registrare `BLOCKED` e il locator mancante.
 
 ```sh
-gh pr view codex/rc2-01-audit-architettura --repo alebar-95/SCIENTIFIC-RESEARCH-SKILLS --json number,url,baseRefName,headRefOid
+gh pr view 7 --repo alebar-95/SCIENTIFIC-RESEARCH-SKILLS --json number,url,baseRefName,headRefOid
+git fetch origin refs/pull/7/head
+git worktree add --detach ../rc2-01-review FETCH_HEAD
+cd ../rc2-01-review
 git rev-parse HEAD
 git status --short --branch
 git diff --name-status e4302a2d490c4d28cbd579bf7ecdc447815df588...HEAD
+git diff --name-only ebacf27e33e784beadfa4d042bc36f240db4af64..HEAD
 python3 -B -c "from hashlib import sha256; from pathlib import Path; print(sha256(Path('docs/rc2-01/RESEARCH_CORE_v2_Programma_Evoluzione.md').read_bytes()).hexdigest())"
 python3 -B scripts/validate.py
 python3 -B scripts/sync.py --dry-run
