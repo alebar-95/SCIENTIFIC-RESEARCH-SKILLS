@@ -20,10 +20,11 @@ from test_evidence_reuse import CODE, CODE_BYTES, INPUT, INPUT_BYTES, RESULT, RE
 from test_evidence_reuse import fixture_evidence, fixture_profile, fixture_request
 from test_research_verify import SCRIPT as VERIFY_SCRIPT, SCRIPT_BYTES as VERIFY_SCRIPT_BYTES
 from test_research_verify import check as verify_check, command as verify_command
+from test_roadmap_router import fixture_roadmap, fixture_task, map_roadmap
 
 PUBLISHED = "7814b38d104f9025868e05490a70ed1fdb4ca436"
 PUBLISHED_REF = "refs/tags/research-core-v1.1.0^{commit}"
-RC2_04 = "1f8daf3ebe0d342a8223c4cdf1db5f4d387438be"
+RC2_05 = "4cc89d677dfbf0034ecf5dae0f9de10c4124a390"
 ENTRY_POINT = "scripts/research_core.py"
 
 
@@ -58,10 +59,19 @@ class ContextPackageTests(unittest.TestCase):
             research_head = commit(seed, "Synthetic evidence")
             record = checkpoint_record(research_head)
             profile = fixture_profile()
-            record["project"] = profile["project"]
+            record.update(project=profile["project"], milestone_id="M-component", claimed_paths=[ARTIFACT])
             task = profile["tasks"]["T1"]
+            task.update(fixture_task(research_head, claimed_paths=[ARTIFACT],
+                                     git={key: record["git"][key] for key in ("head", "base", "branch")}))
+            task["owner"] = record["owner"]
+            map_roadmap(profile)
+            roadmap = fixture_roadmap()
+            criterion = roadmap["gates"]["G-component"]["criteria"][0]
+            criterion["evidence"] = [{"task_id": "T1", "id": "E1"}]
+            criterion["tests"] = [{"task_id": "T1", "check_id": "C"}]
+            (seed / "roadmap.json").write_bytes(json.dumps(roadmap).encode("utf-8"))
             profile["commands"] = {"pass": verify_command()}
-            task["verification"] = {"budget_seconds": 30, "checks": [verify_check()]}
+            task["verification"] = {"budget_seconds": 30, "checks": [verify_check(criterion_id="G1", requirement_id="R1")]}
             task["checkpoint"] = {"source_id": "state"}
             task["sources"].append({"id": "state", "level": "L1", "path": "CURRENT_STATE.md",
                                     "anchor": "T1", "required": True})
@@ -91,7 +101,7 @@ class ContextPackageTests(unittest.TestCase):
 
             paths = tuple(path.as_posix() for path in DESTINATIONS)
             reports = []
-            for base, layouts in ((PUBLISHED, ("host-only", "mirror")), (RC2_04, ("prior-candidate",))):
+            for base, layouts in ((PUBLISHED, ("host-only", "mirror")), (RC2_05, ("prior-candidate",))):
                 archived = git(ROOT, "archive", "--format=zip", base, "--", *paths, "skills", *TOOLKIT, raw=True)
                 with ZipFile(BytesIO(archived)) as baseline:
                     for name in layouts:
@@ -150,6 +160,8 @@ class ContextPackageTests(unittest.TestCase):
         installed = [target / destination / "research-core" / ENTRY_POINT for destination in DESTINATIONS]
         schemas = (("context-profile.json", ("context",)),
                    ("context-profile.json", ("verify",)),
+                   ("context-profile.json", ("route",)),
+                   ("roadmap.json", ("roadmap",)),
                    ("checkpoint-record.json", ("checkpoint",)),
                    ("handoff-manifest.json", ("handoff", "build")),
                    ("evidence-records.json", ("evidence",)),
@@ -164,7 +176,7 @@ class ContextPackageTests(unittest.TestCase):
                                  "--revision", revision, "--task", "T1", isolated=True)
             data = json.loads(report)
             self.assertEqual((data["revision"], data["state"]), (revision, "COMPLETE"))
-            self.assertEqual([item["id"] for item in data["sections"]], ["state", "registry", "request"])
+            self.assertEqual([item["id"] for item in data["sections"]], ["roadmap", "state", "registry", "request"])
             reports.append(report)
             check = self.python(external, entry, "checkpoint", "--project-root", str(producer),
                                 "--revision", revision, "--task", "T1", isolated=True)
@@ -176,7 +188,8 @@ class ContextPackageTests(unittest.TestCase):
                                 "--revision", revision, "--task", "T1", "--recipient", "reviewer",
                                 isolated=True, data=manifest)
             self.assertEqual(json.loads(proof)["recipient_access"], "VERIFIED_IN_THIS_CHECKOUT")
-            args = ("--project-root", str(receiver), "--revision", revision, "--task", "T1")
+            project = ("--project-root", str(receiver), "--revision", revision)
+            args = (*project, "--task", "T1")
             index = json.loads(self.python(external, receiving_entry, "evidence", *args, isolated=True))
             fingerprint = json.loads(self.python(external, receiving_entry, "fingerprint", *args, isolated=True))
             eligibility = json.loads(self.python(external, receiving_entry, "reuse", *args,
@@ -193,6 +206,12 @@ class ContextPackageTests(unittest.TestCase):
             manifest = json.loads((report_dir / verification["manifest"]["path"]).read_bytes())
             self.assertEqual(manifest["checks"][0]["evidence_origin"], "executed_now")
             self.assertIsNone(manifest["stage_gate_decision"])
+            roadmap = json.loads(self.python(external, receiving_entry, "roadmap", *project, isolated=True))
+            self.assertEqual(roadmap["state"], "COMPLETE")
+            self.assertEqual(roadmap["gates"][0]["proof_state"], "CURRENT")
+            self.assertIsNone(roadmap["gates"][0]["decision"])
+            route = json.loads(self.python(external, receiving_entry, "route", *args, isolated=True))
+            self.assertEqual((route["state"], route["proposed_owner"]), ("COMPLETE", "producer"))
 
         self.assertFalse(list(target.rglob("__pycache__")))
         self.assertEqual(git(target, "status", "--porcelain"), "")

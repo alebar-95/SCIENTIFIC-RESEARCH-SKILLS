@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RESEARCH-CORE canonical roadmap",
+  "description": "A version 1 roadmap over pinned local records. The context profile can map legacy sections and supply task records.",
+  "type": "object",
+  "required": ["schema_version", "vision", "demonstrator", "requirements", "milestones", "work_packages", "gates"],
+  "properties": {
+    "schema_version": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "vision": {"$ref": "#/$defs/goal"},
+    "demonstrator": {"$ref": "#/$defs/goal"},
+    "requirements": {
+      "anyOf": [
+        {"type": "object", "additionalProperties": {"$ref": "#/$defs/requirement"}},
+        {"type": "array", "items": {"allOf": [{"$ref": "#/$defs/requirement"}, {"required": ["id"]}]}}
+      ]
+    },
+    "milestones": {
+      "anyOf": [
+        {"type": "object", "additionalProperties": {"$ref": "#/$defs/milestone"}},
+        {"type": "array", "items": {"allOf": [{"$ref": "#/$defs/milestone"}, {"required": ["id"]}]}}
+      ]
+    },
+    "work_packages": {
+      "anyOf": [
+        {"type": "object", "additionalProperties": {"$ref": "#/$defs/work_package"}},
+        {"type": "array", "items": {"allOf": [{"$ref": "#/$defs/work_package"}, {"required": ["id"]}]}}
+      ]
+    },
+    "tasks": {
+      "description": "Optional task records with the same fields as tasks in the context profile.",
+      "anyOf": [
+        {"type": "object", "additionalProperties": {"type": "object"}},
+        {"type": "array", "items": {"type": "object", "required": ["id"]}}
+      ]
+    },
+    "gates": {
+      "anyOf": [
+        {"type": "object", "additionalProperties": {"$ref": "#/$defs/gate"}},
+        {"type": "array", "items": {"allOf": [{"$ref": "#/$defs/gate"}, {"required": ["id"]}]}}
+      ]
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"},
+    "ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true, "maxItems": 64},
+    "text": {"type": "string", "minLength": 1},
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "dependencies": {
+      "type": "array", "maxItems": 64,
+      "items": {
+        "type": "object", "required": ["kind", "id"],
+        "properties": {"kind": {"enum": ["task", "gate", "milestone"]}, "id": {"$ref": "#/$defs/id"}}
+      }
+    },
+    "goal": {
+      "type": "object",
+      "required": ["objective", "scope", "baseline", "assumptions", "limits", "resources", "kpis"],
+      "properties": {
+        "objective": {"$ref": "#/$defs/text"}, "scope": {"$ref": "#/$defs/text"}, "baseline": {"$ref": "#/$defs/text"},
+        "assumptions": {"$ref": "#/$defs/text"}, "limits": {"$ref": "#/$defs/text"}, "resources": {"$ref": "#/$defs/text"},
+        "kpis": {
+          "type": "array", "minItems": 1, "maxItems": 64,
+          "items": {
+            "type": "object", "required": ["metric", "unit", "target"],
+            "properties": {"metric": {"$ref": "#/$defs/text"}, "unit": {"$ref": "#/$defs/text"}, "target": {"$ref": "#/$defs/text"}}
+          }
+        }
+      }
+    },
+    "requirement": {
+      "type": "object", "required": ["statement", "level"],
+      "properties": {"id": {"$ref": "#/$defs/id"}, "statement": {"$ref": "#/$defs/text"},
+                     "level": {"enum": ["need", "system", "interface", "component"]}}
+    },
+    "milestone": {
+      "type": "object", "required": ["title", "phase", "deliverable_kind", "deliverable", "definition_of_done", "budget", "stop_rule"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "title": {"$ref": "#/$defs/text"},
+        "phase": {"type": "string", "pattern": "^M[0-9]$"},
+        "deliverable_kind": {"enum": ["virtual", "software", "physical"]},
+        "deliverable": {"$ref": "#/$defs/text"}, "definition_of_done": {"$ref": "#/$defs/text"},
+        "budget": {"$ref": "#/$defs/text"}, "stop_rule": {"$ref": "#/$defs/text"}, "stop_reached": {"type": "boolean"},
+        "requirement_ids": {"$ref": "#/$defs/ids"}, "dependencies": {"$ref": "#/$defs/dependencies"},
+        "physical_authorization": {
+          "type": "object", "required": ["by", "record"],
+          "properties": {"by": {"$ref": "#/$defs/text"}, "record": {"$ref": "#/$defs/text"}}
+        }
+      }
+    },
+    "work_package": {
+      "type": "object", "required": ["title", "milestone_id", "deliverable"],
+      "properties": {"id": {"$ref": "#/$defs/id"}, "title": {"$ref": "#/$defs/text"},
+                     "milestone_id": {"$ref": "#/$defs/id"}, "deliverable": {"$ref": "#/$defs/text"}}
+    },
+    "criterion": {
+      "type": "object", "required": ["id", "definition"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "definition": {"type": "object", "minProperties": 1},
+        "requirement_ids": {"$ref": "#/$defs/ids"},
+        "tests": {
+          "type": "array", "maxItems": 64,
+          "items": {
+            "type": "object", "required": ["task_id", "check_id"],
+            "properties": {"task_id": {"$ref": "#/$defs/id"}, "check_id": {"$ref": "#/$defs/id"},
+                           "report_source_id": {"$ref": "#/$defs/id"}}
+          }
+        },
+        "evidence": {
+          "type": "array", "maxItems": 64,
+          "items": {
+            "type": "object", "required": ["task_id", "id"],
+            "properties": {"task_id": {"$ref": "#/$defs/id"}, "id": {"$ref": "#/$defs/id"},
+                           "role": {"enum": ["support", "counterexample"]}}
+          }
+        }
+      }
+    },
+    "gate": {
+      "type": "object", "required": ["milestone_id", "criteria"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "milestone_id": {"$ref": "#/$defs/id"},
+        "criteria": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/criterion"}},
+        "dependencies": {"$ref": "#/$defs/dependencies"},
+        "decision": {
+          "type": ["object", "null"], "required": ["state", "by", "reason"],
+          "properties": {
+            "state": {"enum": ["GO", "CONDITIONAL_GO", "HOLD", "PIVOT", "NO_GO"]},
+            "by": {"$ref": "#/$defs/text"}, "reason": {"$ref": "#/$defs/text"},
+            "criteria_sha256": {"$ref": "#/$defs/digest"}, "allowed_tasks": {"$ref": "#/$defs/ids"},
+            "conditions": {"$ref": "#/$defs/text"}, "risk": {"$ref": "#/$defs/text"},
+            "owner": {"$ref": "#/$defs/text"}, "review_event": {"$ref": "#/$defs/text"}
+          }
+        }
+      }
+    }
+  }
+}

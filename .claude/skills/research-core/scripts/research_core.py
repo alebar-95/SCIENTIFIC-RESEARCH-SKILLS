@@ -14,14 +14,17 @@ import context_builder
 import evidence
 import handoff
 import research_verify
+import roadmap
 import run_fingerprint
+import task_router
 from context_builder import InvalidProfile
 
 
-def project_arguments(command):
+def project_arguments(command, *, task=True):
     command.add_argument("--project-root", type=Path)
     command.add_argument("--revision")
-    command.add_argument("--task")
+    if task:
+        command.add_argument("--task")
     command.add_argument("--profile", default="research-context.json")
     command.add_argument("--milestone")
 
@@ -73,6 +76,14 @@ def main():
     verify.add_argument("--no-cache", action="store_true", help="run fresh checks even when prior evidence is eligible")
     verify.add_argument("--allow-heavy", action="store_true", help="execute heavy checks with an explicit time budget")
     verify.add_argument("--budget-seconds", type=int, help="cap the suite budget in the pinned profile")
+    plan = commands.add_parser("roadmap", help="trace the pinned roadmap, dependencies and gate decisions")
+    project_arguments(plan, task=False)
+    schema_argument(plan, "roadmap.json")
+    plan.add_argument("--dashboard", action="store_true", help="include the approved legacy status projection")
+    route = commands.add_parser("route", help="propose an assignment for a pinned task")
+    project_arguments(route)
+    schema_argument(route, "context-profile.json")
+    route.add_argument("--propose-owner", help="assess a particular recorded assignment option")
     args = parser.parse_args()
     if getattr(args, "schema", False):
         try:
@@ -80,12 +91,14 @@ def main():
         except OSError:
             parser.exit(1, "packaged schema is unavailable\n")
         return 0
-    if not (args.project_root and args.revision and args.task):
+    if not (args.project_root and args.revision):
+        parser.error("--project-root and --revision are required")
+    if args.command != "roadmap" and not args.task:
         parser.error("--project-root, --revision and --task are required")
     if args.command == "handoff" and args.action == "build" and not (args.sender and args.recipient):
         export.error("--sender and --recipient are required")
 
-    scope = (args.project_root, args.revision, args.profile, args.task, args.milestone)
+    scope = (args.project_root, args.revision, args.profile, getattr(args, "task", None), args.milestone)
     try:
         if args.command == "context":
             result = context_builder.build(*scope)
@@ -102,6 +115,11 @@ def main():
             result = research_verify.verify(*scope, report_dir=args.report_dir, save_logs=args.save_logs,
                                             no_cache=args.no_cache, allow_heavy=args.allow_heavy,
                                             budget=args.budget_seconds)
+        elif args.command == "roadmap":
+            result = roadmap.build(args.project_root, args.revision, args.profile, args.milestone,
+                                   dashboard=args.dashboard)
+        elif args.command == "route":
+            result = task_router.route(*scope, propose_owner=args.propose_owner)
         elif args.action == "build":
             result = handoff.make_manifest(checkpoint.build(*scope), args.sender, args.recipient)
             if args.format == "markdown":
