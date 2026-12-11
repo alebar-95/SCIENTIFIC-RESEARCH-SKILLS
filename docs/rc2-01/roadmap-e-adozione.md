@@ -29,12 +29,12 @@ La catena `visione → requisito → roadmap → milestone → WP → task → g
 
 ## WBS incrementale
 
-Gli ID indicano perimetri di PR, non numeri GitHub. Per ogni incremento l’autore registra nel checkpoint SHA, input, comandi, costo osservabile e prove fallite. Il revisore confronta con gli oracoli precedenti prima di ampliare il perimetro. Il responsabile decide sui gate e autorizza le dipendenze. I prossimi tre atti candidabili oggi sono la review Claude su RC2-01, la decisione di Alessandro sulla proposta ed eventualmente la sola apertura di RC2-02.
+Gli ID indicano i perimetri di lavoro del programma. Per ogni incremento l’autore registra nel checkpoint SHA, input, comandi, costo osservabile e prove fallite. Il revisore confronta con i criteri precedenti prima di ampliare il perimetro. Il responsabile decide sui gate e autorizza le dipendenze.
 
 | PR / dipendenze | Deliverable delimitato | Gate, test e ritorno alla baseline |
 |---|---|---|
 | RC2-01 · autorizzata | Mandato, audit, disegno, matrice, piani e checkpoint. Milestone documentale | V01, review indipendente, risposta ai rilievi e approvazione umana. Correzioni per commit documentali, oppure chiusura della proposta |
-| RC2-02 · RC2-01 approvata | Profilo minimo e lettori legacy, Context Builder distribuito. Una fixture, un entry point | V02/V03/V16 su target host-only e mirror, anche senza dati. Tornare al routing Markdown v1 e alla revisione precedente dei file gestiti |
+| RC2-02 · RC2-01 approvata e condizioni di ingresso | Correzioni di baseline, profilo minimo, lettori legacy e Context Builder. Una fixture centrale, un entry point | Verificare i prerequisiti prima del runtime. V02/V03/V16 su fixture di target host-only e mirror, anche senza dati. Per il ritorno usare il routing Markdown v1 e la revisione precedente dei file gestiti |
 | RC2-03 · RC2-02 | Checkpoint Validator e Handoff Builder sulla proiezione esistente | V04/V05/V16, SHA errato e file inaccessibile bloccano. Ripristinare il lettore precedente e riaprire il checkpoint canonico |
 | RC2-04 · RC2-02/03 | Indice evidenze e impronta canonica con invalidazione e bypass | V06/V07, una replica richiesta forza nuova esecuzione. Disattivare il riuso e rigenerare l’indice dalle fonti |
 | RC2-05 · RC2-02/04 | Research Verify, report, profilo locale e interfaccia CI centrale | V07/V08/V09 distinguono tutti gli esiti e la spesa. Ritornare ai comandi locali con stesso SHA e stessi criteri |
@@ -45,6 +45,18 @@ Gli ID indicano perimetri di PR, non numeri GitHub. Per ogni incremento l’auto
 | RC2-10 · RC2-09 e priorità locali | Adozioni restanti per filone, poi vista portfolio. Ogni progetto ottiene la propria PR | V10/V13/V14/V15, prove e gate locali, compatibilità del consumer storico. Ritirare l’export o il singolo adapter senza toccare le prove scientifiche |
 
 Il Task Router propone T0 per operazioni deterministiche, T1 per software circoscritto, T2 per modelli scientifici, T3 per progettazione complessa e T4 per nuove ipotesi, audit critici e architettura. Raccomanda modello e livello separati, annota quelli realmente osservabili. Per T3/T4 incertezza e conseguenze dell’errore guidano lo sforzo e le prove indipendenti richieste. Ogni classe eredita il protocollo locale. La proposta di due filoni intensivi e un task infrastrutturale circoscritto è sottoposta al responsabile, senza quote fisse o avvio automatico.
+
+### Ingresso in RC2-02
+
+Il **CONDITIONAL GO** tecnico consente, dopo approvazione di Alessandro, di partire dalle correzioni di baseline. Prima di introdurre i contratti operativi e il Context Builder, chiudere P1-1, P1-3 e P2-1 nei primi commit verificati di RC2-02 oppure riusare i commit di una PR correttiva v1.1.x approvata. I prerequisiti si provano con fixture centrali. [Rilievi di Claude](https://github.com/alebar-95/SCIENTIFIC-RESEARCH-SKILLS/pull/7#pullrequestreview-6294715855) · [Stato alla baseline](README.md#difetti-aperti-della-baseline)
+
+| Prerequisito | Criterio prima del Context Builder |
+|---|---|
+| P1-1 · tipo e stato dell’evidenza | Allineare il corpo della skill, preservare la classe locale e provare almeno un caso sintetico con ipotesi confutata, stima e dato da fonte (V07) |
+| P1-3 · verifica corrente e riuso | Stabilire nel corpo della skill la precedenza dei check freschi e delle repliche prescritte. Dimostrare con la fixture di V08 che la stessa impronta non sostituisce un check fresco. Conservare il testo MIT e lasciare l’automazione del riuso a RC2-04/05 |
+| P2-1 · inventario del pacchetto | Dimostrare i negativi V02/V15 in checkout centrale e target simulato. Errore centrale per skill fuori lock, avviso e conservazione nei target, errore per difformità nei file gestiti |
+
+Per i rilievi rilevanti della review, allineare nel contratto minimo l’intake e i record alla policy locale sugli identificativi (P1-2/R1, casi V12/V14). Per il Context Builder verificare la misura in byte con budget in token (R4, V03). Integrare nel piano per host la selezione di una copia omonima e il fallback per percorso (R3, V05), e riusare i test di inventario durante la distribuzione (R2, V15). Il primo risultato di RC2-02 è un insieme di correzioni con prove ripetibili. La possibilità di distribuire ai progetti resta soggetta ai gate del pilota e del rollout.
 
 ## Pilota e distribuzione
 
@@ -66,7 +78,7 @@ Le piste sotto provengono dal §10 del mandato. Sono domande per gli audit local
 | 2 · SOL INVICTUS COMPUTE | Modulo integrato virtuale 1.0. Verificare eventuale HOLD, assiemi, 14 gruppi di ingressi termici citati nel mandato e confini ottici. Lo stato attuale di ciascun ingresso resta da accertare | Mappare `COMPUTE/CURRENT_STATE.md` e bilanci approvati. Conservare i gate termici e le prove SPICE/convergenza applicabili. Un ingresso ipotetico mantiene aperto il gate |
 | 2 · SOL INVICTUS DIGITAL | Stessa repository, roadmap distinta. Virtual ADC generale a 3 bit, sequenza C-05/S-01/C-06/S-02/S-03/C-07/C-08 da riconciliare | Mappare `DIGITAL/TASK_QUEUE.md`, verificare codifica, monotonia e confronto end-to-end nelle condizioni approvate. Nessuna prestazione ENOB presunta |
 | 3 · LUX | LUX-P Virtual Processor 1.0. Verificare B4-WDM/P-01, H1/F0/O1 e incognite fisiche ancora aperte. LUX-N, All-in e Q mantengono obiettivi e gate distinti | Mappare roadmap e queue locali. Collegare programmi/trace, registri, tabelle di verità e controlli negativi ai requisiti pertinenti. Nuove dipendenze richiedono evidenza |
-| 4 · MATERIA | MVP 1.0, pipeline verticale rame/cold plate fino al viewer. Verificare CP-0/CP-1, prerequisiti e PR aperte | Mappare `status.json` e `DOCUMENTATION/VALIDATION_PLAN.md`. Conservare NUM-VERIFICATO/NUM-VALIDATO e repliche indipendenti. Distinguere il gate software dalle prove DFT/MD/FEM dei modelli |
+| 4 · MATERIA | MVP 1.0, pipeline verticale rame/cold plate fino al viewer. Verificare CP-0/CP-1, prerequisiti e PR aperte | Mappare `status.json` e `DOCUMENTATION/VALIDATION_PLAN.md`. Conservare NUM-VERIFICATO/NUM-VALIDATO, repliche indipendenti e policy D31. Provare le chiavi `model_tier` e `reasoning_effort` nelle schede con fixture V14 |
 | 5 · SOL INVICTUS DASHBOARD | Vista portfolio di milestone, decisioni, dipendenze ed evidenze approvate | Prima fissare schema, consumatori, privacy e sincronizzazione. Verificare chiavi/tipi legacy, link e regressioni del frontend con dati autorizzati. Export aggregato in sola lettura |
 
 Per COMPUTE e DIGITAL si condividono solo le regole comuni. ANALOG non è destinatario del piano. Si preserva la compatibilità metodologica con MES, il cui accesso o adozione richiederebbe un mandato dedicato. Se il pilota SOLARIS è incompatibile con gate o PR locali, usare una fixture o sottoporre un altro progetto al responsabile. La ricerca già autorizzata prosegue secondo i propri protocolli.
@@ -84,7 +96,7 @@ D01 è già approvata e governa le PR aperte da Codex, la possibilità per Claud
 | C · qualità e risorse | Margine proposto zero, failure bloccanti e censimento dei dati mancanti. Fissare budget e disegno confermativo prima delle misure | Responsabile e revisori prima di RC2-07. Se l’evidenza è insufficiente, registrare HOLD |
 | D · priorità e capacità | Proporre SOLARIS come pilota e due filoni intensivi più un task infrastrutturale quale limite indicativo. Possibile sostituzione per blocchi locali | Alessandro seleziona carico, pilota e perimetro prima di RC2-08 |
 | E · rilascio, registro e accessi | Approvazioni distinte per tag/release, registro, dispatch e singole coorti. Possibile continuare con fixture fino all’isolamento | Responsabile centrale e titolare del progetto prima di qualsiasi operazione esterna di rollout |
-| F · review e seguito immediato | Claude rivede la documentazione sullo SHA consegnato. Alessandro può approvare, chiedere modifiche o fermare la fase. RC2-02 è il primo incremento candidabile | Claude per il parere indipendente, Alessandro per il gate RC2-01 |
+| F · review e seguito immediato | Review Claude ricevuta. La risposta documentale a B1 porta al CONDITIONAL GO tecnico per le correzioni iniziali di RC2-02 | Alessandro decide la chiusura RC2-01 e l’avvio di RC2-02 |
 
 | Rischio / segnale osservabile | Trattamento e condizione di arresto | Owner della verifica |
 |---|---|---|
@@ -97,4 +109,4 @@ D01 è già approvata e governa le PR aperte da Codex, la possibilità per Claud
 | R7 · gate locali o schema dashboard alterati | Test di compatibilità con il consumer e revisione locale di classi/stop rule. Rinviare l’adozione se un obbligo viene perso | Owner locali e dashboard |
 | R8 · input non fidato o divulgazione di dati | Percorsi e comandi ammessi, segreti confinati, log minimizzati. Report non esportabile → conservazione locale e blocco della pubblicazione | Owner dati e CI |
 
-Il solo passo operativo alla consegna è la revisione indipendente di RC2-01. L’approvazione del disegno, l’autorizzazione a sviluppare e l’autorizzazione a distribuire si registrano separatamente.
+La review indipendente è disponibile sulla PR #7. Il responsabile registra la decisione sul disegno e sull’avvio delle attività elencate nella sezione di ingresso. Le autorizzazioni al pilota e alla distribuzione appartengono ai gate successivi. [Checkpoint](checkpoint.md)
