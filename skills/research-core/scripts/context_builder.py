@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import unicodedata
 from pathlib import Path, PurePosixPath
 
 
@@ -289,6 +290,12 @@ def build(root, sha, profile_path, task_id, milestone=None):
     entries = [source_entry(raw) for raw in array(sources, "selected sources", MAX_SOURCES)]
     if len({row["id"] for row in entries}) != len(entries):
         raise InvalidProfile("duplicate source id in the selected task")
+    spellings = {}
+    for row in entries:
+        path = row["path"]
+        portable = unicodedata.normalize("NFC", path).casefold()
+        if spellings.setdefault(portable, path) != path:
+            raise InvalidProfile("ambiguous path aliases in the selected task")
     budget = mapping(profile.get("budget", {"unit": "tokens", "limit": 6000}), "budget")
     unit, limit = budget.get("unit"), budget.get("limit")
     if unit not in ("bytes", "tokens") or type(limit) is not int or limit < 1:
