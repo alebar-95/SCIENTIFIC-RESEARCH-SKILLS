@@ -192,6 +192,13 @@ def run_command(argv, cwd, env, timeout):
         finally:
             if process.poll() is None:
                 stop_command(process)
+            elif os.name == "posix":
+                # Processes left in the check's own session must not outlive it or change
+                # the checkout after the post-execution state check.
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass
         size = os.fstat(output.fileno()).st_size
         if interrupted is None and size > MAX_OUTPUT_BYTES and process.returncode == 0:
             interrupted = "output_limit"

@@ -39,7 +39,7 @@ The task lists its checks in execution order. Each check selects a command by ID
 }
 ```
 
-Commands run as argument vectors with closed stdin and a limited host environment. Their code runs with the operator's permissions, so use approved project commands and inputs. Use portable paths and keep credentials and restricted identifiers out of command arguments and reportable logs. Check commands should preserve the agreed checkout. The runner checks Git state before each execution and again afterward.
+Commands run as argument vectors with closed stdin and a limited host environment. Their code runs with the operator's permissions, so use approved project commands and inputs. Use portable paths and keep credentials and restricted identifiers out of command arguments and reportable logs. Check commands should preserve the agreed checkout. The runner checks Git state before each execution and again afterward. On POSIX systems it also stops processes that a check leaves running in its session when the check ends. On Windows, a check must stop its own background processes.
 
 Total execution time is limited by the profile's `budget_seconds`, and a call can tighten it with `--budget-seconds`. Mark expensive commands with `"heavy": true`. Running one requires `--allow-heavy` with an explicit `--budget-seconds` within the resources authorized by the owner. Plan skipping or a depleted budget remains visible in the report.
 
