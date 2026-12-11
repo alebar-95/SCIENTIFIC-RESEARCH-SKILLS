@@ -5,7 +5,7 @@
       "current": {
         "origin": "https://github.com/alebar-95/SCIENTIFIC-RESEARCH-SKILLS",
         "path": "skills/research-core",
-        "commit": "7fbfff4de78fe07a8c2500aebe5d1d218210f913",
+        "commit": "27cea45c1a199be663deac28aac8cac481dd4580",
         "version": "2.0.0-rc.3",
         "license": "LicenseRef-Proprietary",
         "files": {
@@ -29,7 +29,7 @@
           "schemas/handoff-manifest.json": "9303a68609d95e67204e63acbb255e635313cb543275784c995909bcf15c6616",
           "scripts/checkpoint.py": "1ea1bb42829e67bf31602c1f56ff5fea601059e70d30cf6d8635a522c9a7d0d9",
           "scripts/context_builder.py": "c50bfbfe9d0d5de0ffab1112eeb5ce1392d24fe1dc0d9301af877238d38bbae4",
-          "scripts/handoff.py": "e1738c11cae4789c9d66b2872f91a88856e18485ec4bb7b06a3f537ad7809d29",
+          "scripts/handoff.py": "450f084193f3a48742099f084baf97f0566ed21a67200f51d5cce0a02866e1b4",
           "scripts/research_core.py": "b1260a0e8698aad0cff9b39536f5fc8b938b77607dc5f21f5fa585718178961c"
         }
       },

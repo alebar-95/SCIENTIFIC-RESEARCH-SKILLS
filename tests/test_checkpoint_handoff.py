@@ -234,6 +234,9 @@ class CheckpointHandoffTests(unittest.TestCase):
         receipt = self.receive(revision, manifest, checkout=checkout)
         self.assertEqual(receipt["recipient_access"], "VERIFIED_IN_THIS_CHECKOUT")
         self.assertEqual(receipt["revision"], revision)
+        # An editor or a shell append may leave blank lines after the closing fence.
+        padded = self.receive(revision, manifest + b"\n\n  \r\n", checkout=checkout)
+        self.assertEqual(padded["recipient_access"], "VERIFIED_IN_THIS_CHECKOUT")
         self.assertEqual(receipt["review_state"], "pending")
         self.assertEqual(receipt["next_action"]["pointer"], "/next_action")
         self.assertEqual(git(checkout, "status", "--porcelain"), b"")
