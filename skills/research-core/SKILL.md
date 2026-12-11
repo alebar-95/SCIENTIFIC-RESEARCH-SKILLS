@@ -4,7 +4,7 @@ description: Guide rigorous scientific and engineering research, including physi
 license: LICENSE.txt
 compatibility: Portable Markdown instructions for Codex and Claude Code. Project tools and evidence are used only when available and authorized.
 metadata:
-  version: "1.1.0"
+  version: "2.0.0-rc.2"
 ---
 
 # RESEARCH-CORE
@@ -26,6 +26,7 @@ Use this workflow for work that changes a scientific claim, model, validated res
 | Hypotheses, rival explanations, experimental design | [Scientific method](references/scientific-method.md) |
 | Model or reasoning effort selection | [Model selection](references/model-selection.md) |
 | Context saturation, compaction, session restart | [Context management](references/context-management.md) |
+| Index the context of a task at a pinned Git revision | [Context Builder](references/context-builder.md) |
 | Large context, expensive compute or parallel work | [Resource management](references/resource-management.md) |
 | Choosing skills, libraries or agent delegation | [Skill routing](references/skill-routing.md) |
 | Numerical modeling, optimization, convergence, uncertainty | [Simulation validation](references/simulation-validation.md) |
