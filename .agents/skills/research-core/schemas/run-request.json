@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RESEARCH-CORE run request",
+  "description": "Execution graph and separately recorded reuse policy. The fingerprint uses only the target's reachable execution graph.",
+  "type": "object",
+  "required": ["schema_version", "target", "nodes"],
+  "properties": {
+    "schema_version": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "target": {"$ref": "#/$defs/id"},
+    "nodes": {
+      "type": "object", "maxProperties": 64,
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/node"}
+    },
+    "reuse": {
+      "type": "object",
+      "properties": {
+        "allow_reuse": {"type": "boolean"},
+        "fresh_required": {"type": "boolean"},
+        "purpose": {"enum": ["routine", "independent", "convergence", "falsification", "regression", "diagnostic", "fresh_check"]},
+        "scope": {"$ref": "#/$defs/scope"},
+        "requirement_ids": {"$ref": "#/$defs/ids"},
+        "criteria": {
+          "type": "array", "maxItems": 64,
+          "items": {
+            "type": "object", "required": ["id", "definition"],
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "definition": {"type": "object", "minProperties": 1},
+              "fresh_required": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"},
+    "ids": {"type": "array", "maxItems": 64, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "scope": {
+      "type": "object", "required": ["domain", "conditions"],
+      "properties": {"domain": {"type": "object", "minProperties": 1}, "conditions": {"type": "object", "minProperties": 1}}
+    },
+    "git_file": {
+      "type": "object", "required": ["id", "path", "sha256"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "path": {"type": "string", "minLength": 1, "maxLength": 512},
+        "revision": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "node": {
+      "type": "object", "required": ["execution"],
+      "properties": {
+        "execution": {
+          "type": "object",
+          "description": "Each standard field is present here or documented in not_applicable. Additional execution fields contribute to the fingerprint. Decimal quantities use value strings, or rectangular nested lists of value strings for vectors and tensors, and explicit units.",
+          "properties": {
+            "code": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/$defs/git_file"}},
+            "inputs": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/$defs/git_file"}},
+            "equations": {},
+            "configuration": {},
+            "units": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 1}},
+            "materials": {},
+            "geometry": {},
+            "mesh": {},
+            "boundary_conditions": {},
+            "initial_conditions": {},
+            "solver": {
+              "type": "object", "required": ["name", "version", "options"],
+              "properties": {
+                "name": {"type": "string", "minLength": 1},
+                "version": {"type": "string", "minLength": 1},
+                "options": {"type": "object"}
+              }
+            },
+            "tolerances": {},
+            "seed": {},
+            "precision": {},
+            "environment": {}
+          }
+        },
+        "not_applicable": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
+        "dependencies": {
+          "type": "array", "maxItems": 64,
+          "items": {
+            "type": "object", "required": ["id", "input_ids"],
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "input_ids": {"allOf": [{"$ref": "#/$defs/ids"}, {"minItems": 1}]}
+            }
+          }
+        }
+      }
+    }
+  }
+}

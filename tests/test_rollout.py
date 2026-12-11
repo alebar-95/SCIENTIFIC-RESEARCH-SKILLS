@@ -240,7 +240,8 @@ class ReleaseTests(unittest.TestCase):
     def test_core_history_and_public_license_provenance_present(self):
         skills = {skill.name: skill for skill in load_lock(ROOT)}
         core = skills["research-core"]
-        self.assertTrue({"1.0.0", "1.1.0", "2.0.0-rc.2"} <= {release.version for release in core.previous})
+        previous = {release.version for release in core.previous}
+        self.assertTrue({"1.0.0", "1.1.0", "2.0.0-rc.2", "2.0.0-rc.3"} <= previous)
         self.assertEqual(skills["verification-before-completion"].current.source_paths, {"LICENSE": "LICENSE"})
 
 

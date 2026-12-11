@@ -191,6 +191,35 @@ def selection(contents, path, anchor):
     raise Unavailable("this text format has no supported anchor syntax")
 
 
+def structured_record(contents, path, anchor, label):
+    if PurePosixPath(path).suffix.lower() == ".json":
+        return pointer_value(read_json(contents), anchor or "")
+    if PurePosixPath(path).suffix.lower() not in {".md", ".markdown"}:
+        raise InvalidProfile("structured source must be Markdown or JSON")
+    try:
+        selected = selection(contents, path, anchor).decode("utf-8")
+    except UnicodeError:
+        raise InvalidProfile("structured Markdown must be UTF-8") from None
+    marker = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+    blocks = []
+    fence = None
+    for line in selected.splitlines(keepends=True):
+        match = marker.match(line)
+        if fence is None:
+            if match:
+                fence, info = match.groups()
+                data = [] if info.strip() == f"json {label}" else None
+        elif match and match[1][0] == fence[0] and len(match[1]) >= len(fence) and not match[2].strip():
+            if data is not None:
+                blocks.append("".join(data).encode("utf-8"))
+            fence = None
+        elif data is not None:
+            data.append(line)
+    if len(blocks) != 1 or (fence and data is not None):
+        raise InvalidProfile(f"expected a single complete {label} JSON block; review Markdown manually")
+    return read_json(blocks[0])
+
+
 def source_entry(raw):
     source = mapping(raw, "source")
     level = source.get("level")

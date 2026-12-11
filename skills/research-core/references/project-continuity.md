@@ -17,3 +17,5 @@ For a mapped record and a pinned Git checkout, use the [Checkpoint Validator](co
 | Working tree | Branch, base commit, PR, staged, unstaged and relevant untracked paths, owners and approved durable location |
 
 A reuse fingerprint covers the relevant code and data, physics setup, solver options, seed where applicable, and environment that affects the result. Compare it against the new scope and criteria. A relevant change triggers focused revalidation. Run each fresh check or independent reproduction required by the current gate even if the fingerprint matches. Preserve dated history through append or supersession and keep large artifacts outside the checkpoint. Record metrics only if observable. Link the handoff when needed.
+
+Use the read-only CLI when the task has mapped evidence and execution inputs. [Evidence and reuse](evidence-and-reuse.md)

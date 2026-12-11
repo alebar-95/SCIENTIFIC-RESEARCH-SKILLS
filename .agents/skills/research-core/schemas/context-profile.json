@@ -89,6 +89,20 @@
             }
           }
         },
+        "evidence": {
+          "type": "object",
+          "anyOf": [{"required": ["source_id"]}, {"required": ["request_source_id"]}],
+          "properties": {
+            "source_id": {"$ref": "#/$defs/id"},
+            "request_source_id": {"$ref": "#/$defs/id"},
+            "records_pointer": {"type": "string", "maxLength": 256},
+            "fields": {
+              "description": "JSON Pointers to local fields relative to each selected evidence record.",
+              "type": "object",
+              "additionalProperties": {"type": "string", "maxLength": 256}
+            }
+          }
+        },
         "dependencies": {
           "type": "array", "maxItems": 64, "uniqueItems": true,
           "items": {"$ref": "#/$defs/id"}
