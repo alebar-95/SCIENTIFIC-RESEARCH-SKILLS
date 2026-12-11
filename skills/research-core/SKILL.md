@@ -14,7 +14,7 @@ Use this workflow for work that changes a scientific claim, model, validated res
 ## Before significant work
 
 1. Define the scientific objective, scope and concrete decision.
-2. State the recommended **model** and **reasoning level** separately, based on the current host's exposed options. If either is unknown or fixed, disclose the constraint. See [model selection](references/model-selection.md).
+2. State the recommended **model** and **reasoning level** separately in the conversation, subject to project policy. Use the capability tier if policy restricts model disclosure. Base each recommendation on options exposed by the current host and disclose fixed or unknown settings. Persist only the fields allowed by [model selection](references/model-selection.md).
 3. Identify the relevant capabilities and available skills. Apply [skill routing](references/skill-routing.md) before invoking optional skills or tools.
 4. Locate the relevant project checkpoint and retrieve only supporting evidence needed for this decision. Compare scope and fingerprints before repeating expensive work. See [project continuity](references/project-continuity.md) when resuming or when an earlier result may apply.
 5. State observable acceptance criteria, including quantities, units, tolerances or evidence gates where applicable, and identify unresolved inputs. Use explicit assumptions for reversible work and record their effect.
@@ -39,6 +39,8 @@ Open only the rows needed for the work. Follow deeper references only to resolve
 
 ## Evidence and closeout
 
-Label each claim as **hypothesis**, **theoretical result**, **numerical result**, or **experimental validation**. Identify which evidence was inspected, newly generated, reused or unavailable. Never invent sources, DOI records, simulations, measurements or outcomes. Keep numerical verification distinct from comparison to physical measurements. Record failures and unmet acceptance criteria.
+Record each claim's type, verification or validation status, and acceptance criterion outcome separately. Use hypothesis, assumption, estimate, fact attributed to a source, theoretical result, numerical result or measurement, and preserve the original project label. Mark unsupported verification as unknown. Record what you inspected, generated, reused or could not access. Never invent sources, DOI records, simulations, measurements or outcomes. See the [claim-to-evidence examples](references/scientific-audit.md#claim-to-evidence-examples).
+
+Run fresh software checks on the current revision before claiming completion and inspect the results, as required by the `verification-before-completion` skill. When a scientific gate requires a fresh observation or independent reproduction, perform that check even with a matching fingerprint. Record unmet checks as pending or blocked. Use prior evidence to satisfy a criterion only when it permits reuse and the evidence's scope, integrity and verification still apply. Identify the original run and revision. Keep numerical verification distinct from comparison to physical measurements.
 
 Preserve the relevant checkpoint before compaction, session closure, or host transfer. Update the project checkpoint after significant work, including partial results and blockers. Prepare a file-based handoff when the work changes agents, hosts or sessions and context would be lost. Record paths, versions, units, checks and the next reproducible action.

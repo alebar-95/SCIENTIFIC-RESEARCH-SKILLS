@@ -117,7 +117,7 @@ def prepare(tag, selected, expected_commit):
         core = next(skill for skill in load_lock(source) if skill.name == "research-core")
         if core.current.version != ".".join(match.groups()):
             raise DistributionError("tag version does not match the release lockfile")
-        validate(source, source)
+        validate(source, source, strict_inventory=True)
         verify_provenance(source, commit, temporary)
     return commit, targets(registry(ROOT / "distribution-targets.json"), selected)
 
