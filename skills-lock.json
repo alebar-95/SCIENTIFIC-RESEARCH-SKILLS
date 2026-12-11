@@ -5,7 +5,7 @@
       "current": {
         "origin": "https://github.com/alebar-95/SCIENTIFIC-RESEARCH-SKILLS",
         "path": "skills/research-core",
-        "commit": "1e4915eeb1271f750b05a36c683c0784831074b3",
+        "commit": "e3eb35be66a5cf59a8ee1d958e8a51efde268d09",
         "version": "2.0.0-rc.5",
         "license": "LicenseRef-Proprietary",
         "files": {
@@ -19,7 +19,7 @@
           "references/manufacturing-feasibility.md": "3d1946992878edaed9b517b4cc3047812f6b875cfb08573b2fcf511dbfbff924",
           "references/model-selection.md": "c06fb520137ff9fb021c5b790c773ccd1b5bbb387ecabd86e8da3ca9d423bb3e",
           "references/project-continuity.md": "7485f6f1c75bf44c9524666ce0e02fe3c2667117ae01c5478856f395db69aa98",
-          "references/research-verify.md": "82c0fbf52d6d68255e6e612c089978bf4a637018039830d4ca2210c4fe06f35a",
+          "references/research-verify.md": "6d4c31b93be8f00c415b1bdfe1b178135dbe4bc58ea214d000ffe13272a75f61",
           "references/resource-management.md": "7c0b510ed6f6d047a851e1039babbc75bdb85263075e36550c375aa855e927f6",
           "references/scientific-audit.md": "c57b32e6b6d3068a60c0db358e4724e44aaee289c2b5c75f4ca086fbea22e525",
           "references/scientific-method.md": "f7034de3fd30f2626689d056aedbc18b5562ed6c72eb05039394897e1907400f",
@@ -37,7 +37,7 @@
           "scripts/evidence.py": "da0e0322819a1f2987753a5b80b281d0bc7a896d7532313e96e58aa4b94195a7",
           "scripts/handoff.py": "450f084193f3a48742099f084baf97f0566ed21a67200f51d5cce0a02866e1b4",
           "scripts/research_core.py": "0416990c1e3adb44e71f4fd3130c83da5c01a903d0fcee46110137f454eba6bb",
-          "scripts/research_verify.py": "65914ad5a4d1cac73437bd06fd7f280c89fbb236b12062f8a89461a824f93300",
+          "scripts/research_verify.py": "6347a321579b3c1148cd3d63007572224ee02c77818f100e5788914a836943c1",
           "scripts/run_fingerprint.py": "25cbd212db8d234ec04778076b1f317750aaa0d780534f323ebab3a1c625583d"
         }
       },

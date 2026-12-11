@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 from test_checkpoint_handoff import commit, digest, git
@@ -35,6 +36,10 @@ if mode == "spool-limit":
     sys.stdout.buffer.write(b"z" * (3 * 1024 * 1024))
 if mode == "mutate":
     Path("unexpected.txt").write_text("changed", encoding="utf-8")
+if mode == "background":
+    import subprocess
+    subprocess.Popen([sys.executable, "-c", "import pathlib, time; time.sleep(1.5); pathlib.Path('late.txt').write_text('late')"],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 if mode == "no-shell":
     assert sys.argv[2] == "literal && | % $"
 if mode == "convergence":
@@ -189,6 +194,16 @@ class ResearchVerifyTests(unittest.TestCase):
         summary = self.assessed(revision, exit_code=2)
         self.assertIn("after execution", summary["checks"][0]["reason"])
         self.assertIsNone(summary["checks"][1]["evidence_origin"])
+
+    @unittest.skipUnless(os.name == "posix", "process groups are a POSIX mechanism")
+    def test_background_processes_do_not_outlive_a_passing_check(self):
+        self.profile["commands"]["background"] = command("background")
+        self.plan["checks"] = [check("C-background", "background")]
+        revision = self.publish()
+        self.assertEqual(self.assessed(revision)["state"], "PASS")
+        time.sleep(2.5)
+        # A leftover child would write into the checkout after the post-execution check.
+        self.assertFalse((self.repo / "late.txt").exists())
 
     def test_heavy_execution_requires_an_explicit_budget(self):
         self.profile["commands"]["pass"]["heavy"] = True
