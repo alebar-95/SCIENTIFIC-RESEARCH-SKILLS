@@ -36,6 +36,21 @@
       }
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "required": ["model_policy"],
+        "properties": {"model_policy": {
+          "required": ["allow_model_id"],
+          "properties": {"allow_model_id": {"const": true}}
+        }}
+      },
+      "else": {"properties": {"agent": {"properties": {
+        "recommended": {"not": {"required": ["model_id"]}},
+        "observed": {"not": {"required": ["model_id"]}}
+      }}}}
+    }
+  ],
   "$defs": {
     "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"},
     "sources": {
@@ -59,8 +74,21 @@
       "type": "object",
       "properties": {
         "milestone": {"$ref": "#/$defs/id"},
+        "owner": {"$ref": "#/$defs/id"},
         "state": {"enum": ["proposed", "approved", "in_progress", "in_review", "closed", "blocked", "unknown"]},
         "sources": {"$ref": "#/$defs/sources"},
+        "checkpoint": {
+          "type": "object",
+          "required": ["source_id"],
+          "properties": {
+            "source_id": {"$ref": "#/$defs/id"},
+            "fields": {
+              "description": "Optional JSON Pointers from the selected record into normalized checkpoint fields.",
+              "type": "object",
+              "additionalProperties": {"type": "string", "maxLength": 256}
+            }
+          }
+        },
         "dependencies": {
           "type": "array", "maxItems": 64, "uniqueItems": true,
           "items": {"$ref": "#/$defs/id"}

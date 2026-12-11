@@ -237,8 +237,8 @@ class ContextBuilderTests(unittest.TestCase):
             "T/~": {"model_id": secret, "model_tier": "high", "reasoning_effort": "standard"},
         }).encode())
         self.profile["agent"] = {
-            "recommended": {"capability_tier": "high", "reasoning_effort": "max", "model_id": secret},
-            "observed": {"model_tier": "standard", "reasoning_effort": "high", "model_id": secret},
+            "recommended": {"capability_tier": "high", "reasoning_effort": "max"},
+            "observed": {"model_tier": "standard", "reasoning_effort": "high"},
         }
         self.profile["model_policy"]["capability_key"] = "model_tier"
         revision = self.commit()
@@ -258,8 +258,15 @@ class ContextBuilderTests(unittest.TestCase):
         }
         del self.profile["model_policy"]
         default = self.commit()
-        default_report, _ = self.read_report(self.invoke(default))
-        self.assertNotIn("model_id", default_report["agent"]["observed"])
+        rejected = self.invoke(default)
+        self.assertEqual(rejected.returncode, 1)
+        self.assertIn(b"model_id is forbidden", rejected.stderr)
+        self.assertNotIn(test_model.encode(), rejected.stdout + rejected.stderr)
+
+        self.profile["model_policy"] = {"allow_model_id": False}
+        explicit = self.invoke(self.commit())
+        self.assertEqual(explicit.returncode, 1)
+        self.assertNotIn(test_model.encode(), explicit.stdout + explicit.stderr)
 
         self.profile["model_policy"] = {"allow_model_id": True}
         permitted = self.commit()

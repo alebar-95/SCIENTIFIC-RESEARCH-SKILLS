@@ -6,7 +6,7 @@ import os
 import re
 import subprocess
 import unicodedata
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 
 
 SCHEMA_VERSION = "1.0"
@@ -99,7 +99,8 @@ class Revision:
     def git(self, *args):
         try:
             return subprocess.run(
-                ["git", "--no-replace-objects", "--literal-pathspecs", "-C", str(self.root), *args],
+                ["git", "--no-replace-objects", "--literal-pathspecs", "-c", "core.fsmonitor=false",
+                 "-C", str(self.root), *args],
                 env=self.env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True, timeout=15,
             ).stdout
         except (OSError, subprocess.SubprocessError):
@@ -110,8 +111,8 @@ class Revision:
             self.cache[path] = self.read_blob(path)
         return self.cache[path]
 
-    def read_blob(self, path):
-        records = self.git("ls-tree", "-z", "-l", "--full-tree", self.sha, "--", path)
+    def read_blob(self, path, *, revision=None, max_bytes=MAX_BLOB_BYTES):
+        records = self.git("ls-tree", "-z", "-l", "--full-tree", revision or self.sha, "--", path)
         for record in records.rstrip(b"\0").split(b"\0"):
             header, _, name = record.partition(b"\t")
             if name != path.encode("utf-8"):
@@ -121,7 +122,7 @@ class Revision:
                 raise Unavailable("locator is not a regular Git blob")
             if not size.isdigit():
                 raise Unavailable("blob is unavailable in the local object store")
-            if int(size) > MAX_BLOB_BYTES:
+            if int(size) > max_bytes:
                 raise Unavailable("locator exceeds the single-blob byte limit")
             contents = self.git("cat-file", "blob", oid.decode("ascii"))
             if len(contents) != int(size):
@@ -152,10 +153,11 @@ def markdown_section(text, anchor):
     return "".join(text.splitlines(keepends=True)[start:end]).encode("utf-8")
 
 
-def json_selection(contents, anchor):
+def pointer_value(value, anchor):
+    if anchor == "":
+        return value
     if not anchor.startswith("/") or re.search(r"~(?![01])", anchor):
         raise Unavailable("expected a JSON Pointer")
-    value = read_json(contents)
     for segment in anchor[1:].split("/"):
         key = segment.replace("~1", "/").replace("~0", "~")
         if isinstance(value, dict) and key in value:
@@ -164,6 +166,11 @@ def json_selection(contents, anchor):
             value = value[int(key)]
         else:
             raise Unavailable("JSON Pointer is absent")
+    return value
+
+
+def json_selection(contents, anchor):
+    value = pointer_value(read_json(contents), anchor)
     return json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":"),
                       allow_nan=False).encode("utf-8")
 
@@ -200,18 +207,20 @@ def source_entry(raw):
             "path": locator_path(source.get("path")), "anchor": anchor, "required": required}
 
 
-def projected_agent(profile):
+def projected_agent(profile, *, agent=None):
     policy = mapping(profile.get("model_policy", {}), "model_policy")
     allow_id = policy.get("allow_model_id", False)
     key = policy.get("capability_key", "capability_tier")
     if type(allow_id) is not bool or key not in ("capability_tier", "model_tier"):
         raise InvalidProfile("invalid model persistence policy")
-    agent = mapping(profile.get("agent", {}), "agent")
+    agent = mapping(profile.get("agent", {}) if agent is None else agent, "agent")
     result = {}
     for kind in ("recommended", "observed"):
         if kind not in agent:
             continue
         fields = mapping(agent[kind], kind)
+        if not allow_id and "model_id" in fields:
+            raise InvalidProfile("model_id is forbidden by the persistence policy")
         if ("capability_tier" in fields and "model_tier" in fields
                 and fields["capability_tier"] != fields["model_tier"]):
             raise InvalidProfile("ambiguous capability tier")
@@ -225,6 +234,31 @@ def projected_agent(profile):
             raise InvalidProfile("invalid model metadata")
         result[kind] = values
     return result
+
+
+def read_profile(revision, path):
+    profile = mapping(read_json(revision.blob(locator_path(path))), "profile")
+    version = profile.get("schema_version")
+    if not isinstance(version, str) or not re.fullmatch(r"1\.[0-9]+", version):
+        raise InvalidProfile("unsupported profile schema_version, expected major version 1")
+    identifier(profile.get("project"), "project")
+    mapping(profile.get("tasks"), "tasks")
+    return profile
+
+
+def selected_sources(profile, task):
+    sources = array(profile.get("sources", []), "profile sources", MAX_SOURCES)
+    sources = sources + array(task.get("sources", []), "task sources", MAX_SOURCES)
+    entries = [source_entry(raw) for raw in array(sources, "selected sources", MAX_SOURCES)]
+    if len({row["id"] for row in entries}) != len(entries):
+        raise InvalidProfile("duplicate source id in the selected task")
+    spellings = {}
+    for row in entries:
+        path = row["path"]
+        portable = unicodedata.normalize("NFC", path).casefold()
+        if spellings.setdefault(portable, path) != path:
+            raise InvalidProfile("ambiguous path aliases in the selected task")
+    return entries
 
 
 def collect(revision, entries, budget):
@@ -263,17 +297,14 @@ def build(root, sha, profile_path, task_id, milestone=None):
         milestone = identifier(milestone, "milestone")
     try:
         revision = Revision(root, sha)
-        profile = mapping(read_json(revision.blob(locator_path(profile_path))), "profile")
+        profile = read_profile(revision, profile_path)
     except Unavailable as exc:
         return {"schema_version": SCHEMA_VERSION, "state": "BLOCKED", "revision": sha,
                 "task_id": task_id, "reason": str(exc),
                 "next_action": "Make the pinned checkout and profile available or use the Markdown fallback."}
-    version = profile.get("schema_version")
-    if not isinstance(version, str) or not re.fullmatch(r"1\.[0-9]+", version):
-        raise InvalidProfile("unsupported profile schema_version, expected major version 1")
-    project = identifier(profile.get("project"), "project")
-    tasks = mapping(profile.get("tasks"), "tasks")
-    result = {"schema_version": SCHEMA_VERSION, "kind": "context-index", "project": project,
+    projected = projected_agent(profile)
+    tasks = profile["tasks"]
+    result = {"schema_version": SCHEMA_VERSION, "kind": "context-index", "project": profile["project"],
               "task_id": task_id, "revision": sha, "profile": profile_path}
     if task_id not in tasks:
         return dict(result, state="INCOMPLETE", sections=[],
@@ -285,23 +316,12 @@ def build(root, sha, profile_path, task_id, milestone=None):
     if milestone is not None and declared != milestone:
         return dict(result, state="INCOMPLETE", sections=[],
                     next_action="Reconcile the requested milestone with the canonical task mapping.")
-    sources = array(profile.get("sources", []), "profile sources", MAX_SOURCES)
-    sources = sources + array(task.get("sources", []), "task sources", MAX_SOURCES)
-    entries = [source_entry(raw) for raw in array(sources, "selected sources", MAX_SOURCES)]
-    if len({row["id"] for row in entries}) != len(entries):
-        raise InvalidProfile("duplicate source id in the selected task")
-    spellings = {}
-    for row in entries:
-        path = row["path"]
-        portable = unicodedata.normalize("NFC", path).casefold()
-        if spellings.setdefault(portable, path) != path:
-            raise InvalidProfile("ambiguous path aliases in the selected task")
+    entries = selected_sources(profile, task)
     budget = mapping(profile.get("budget", {"unit": "tokens", "limit": 6000}), "budget")
     unit, limit = budget.get("unit"), budget.get("limit")
     if unit not in ("bytes", "tokens") or type(limit) is not int or limit < 1:
         raise InvalidProfile("budget must specify bytes or tokens and a positive integer limit")
     budget = {"unit": unit, "limit": limit}
-    projected = projected_agent(profile)
     deps = array(task.get("dependencies", []), "dependencies", MAX_DEPENDENCIES)
     dependency_ids = [identifier(item, "dependency") for item in deps]
     if task_id in dependency_ids or len(set(dependency_ids)) != len(dependency_ids):

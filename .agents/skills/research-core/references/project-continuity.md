@@ -2,6 +2,8 @@
 
 Use the existing project checkpoint and task conventions, including ownership and claimed paths. Keep the record in the project's established source of truth. When none exists and the project can store notes, create a durable Markdown checkpoint at a user-approved project location or within the current repository, such as `research/<project-id>/checkpoint.md`. If writing is unavailable, return a portable checkpoint in the response. Find the relevant section by project, decision or run ID and read only related evidence.
 
+For a mapped record and a pinned Git checkout, use the [Checkpoint Validator](continuity-tools.md) to check fields, required artifact digests, and scoped changes. Read unresolved fields in the canonical checkpoint and follow local review policy.
+
 ## Checkpoint fields
 
 | Field | Record |

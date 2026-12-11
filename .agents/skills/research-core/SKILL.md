@@ -4,7 +4,7 @@ description: Guide rigorous scientific and engineering research, including physi
 license: LICENSE.txt
 compatibility: Portable Markdown instructions for Codex and Claude Code. Project tools and evidence are used only when available and authorized.
 metadata:
-  version: "2.0.0-rc.2"
+  version: "2.0.0-rc.3"
 ---
 
 # RESEARCH-CORE
@@ -32,6 +32,7 @@ Use this workflow for work that changes a scientific claim, model, validated res
 | Numerical modeling, optimization, convergence, uncertainty | [Simulation validation](references/simulation-validation.md) |
 | Buildability, tolerances, process or scale-up | [Manufacturing feasibility](references/manufacturing-feasibility.md) |
 | Transfer between Codex and Claude Code | [Cross-agent handoff](references/cross-agent-handoff.md) |
+| Validate a mapped checkpoint or build and verify a pinned handoff | [Continuity tools](references/continuity-tools.md) |
 | Resume, checkpoint, compare or reuse runs | [Project continuity](references/project-continuity.md) |
 | Final scientific claims, verification or peer review | [Scientific audit](references/scientific-audit.md) |
 | Paper lookup, literature screening, DOI or source checking | [Source validation](references/source-validation.md) |
