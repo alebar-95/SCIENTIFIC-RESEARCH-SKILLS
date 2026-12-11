@@ -7,7 +7,8 @@ from context_builder import (
     SHA, InvalidProfile, Unavailable, array, identifier, locator_path, mapping, pointer_value, selection,
 )
 from run_fingerprint import (
-    VERSION, Execution, TaskSources, blocked, canonical_digest, git_locator, ids, quantity, require_v1,
+    VERSION, Execution, TaskSources, blocked, canonical_digest, flat, git_locator, ids, quantity, require_v1,
+    shape,
 )
 
 
@@ -45,7 +46,7 @@ def source_locator(raw, revision):
         return {"path": locator_path(source["path"]), "revision": sha, "anchor": anchor}
     reference = source.get("reference")
     if (not text_value(reference) or len(reference) > 256 or not re.fullmatch(
-            r"(?:doi:10\.[0-9]{4,9}/[A-Za-z0-9._;()/:+-]+|[A-Za-z0-9][A-Za-z0-9._-]{0,127})", reference)):
+            r"(?:doi:10\.[0-9]{4,9}(?:\.[0-9]+)*/[^\s\x00-\x1f\x7f]+|[A-Za-z0-9][A-Za-z0-9._-]{0,127})", reference)):
         raise InvalidProfile("use a project source ID, DOI, or pinned repository locator")
     return {"reference": reference}
 
@@ -54,6 +55,7 @@ def measurements(raw):
     result = []
     for value in array(raw, "quantities", MAX_ITEMS):
         item = mapping(value, "quantity")
+        measured = quantity(item)
         uncertainty = item.get("uncertainty")
         if uncertainty is not None:
             fields = mapping(uncertainty, "uncertainty")
@@ -63,11 +65,13 @@ def measurements(raw):
                 uncertainty = {"not_applicable": fields["not_applicable"]}
             else:
                 uncertainty = quantity(fields)
-                if uncertainty["value"].startswith("-"):
+                if any(scalar.startswith("-") for scalar in flat(uncertainty["value"])):
                     raise InvalidProfile("uncertainty magnitude must be nonnegative")
-                if uncertainty["unit"] != item.get("unit"):
+                if uncertainty["unit"] != measured["unit"]:
                     raise InvalidProfile("uncertainty has a different unit")
-        result.append(dict(id=identifier(item.get("id"), "quantity ID"), **quantity(item), uncertainty=uncertainty))
+                if shape(uncertainty["value"]) not in ([], shape(measured["value"])):
+                    raise InvalidProfile("uncertainty must be scalar or match the quantity's shape")
+        result.append(dict(id=identifier(item.get("id"), "quantity ID"), **measured, uncertainty=uncertainty))
     ids([row["id"] for row in result], "quantity ID")
     return result
 
