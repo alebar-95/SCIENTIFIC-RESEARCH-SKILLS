@@ -5,7 +5,7 @@
       "current": {
         "origin": "https://github.com/alebar-95/SCIENTIFIC-RESEARCH-SKILLS",
         "path": "skills/research-core",
-        "commit": "4c11d4f5e84a1fb0e8b9d4ca2590f95d872e9afc",
+        "commit": "403f70364646cc3f8bf61df919e45896da15eb06",
         "version": "2.0.0-rc.4",
         "license": "LicenseRef-Proprietary",
         "files": {
@@ -15,7 +15,7 @@
           "references/context-management.md": "58b4acc451b9d7e19f8ece1b39911058c77622f9601a53fcb0b44e8729d2d494",
           "references/continuity-tools.md": "25badeb56458a47ae02acb7c10d06768a679a0a7e6352dfbf54573b948590d36",
           "references/cross-agent-handoff.md": "5a9910edc58835c711542c6836cefb90225bfd0de54106ec2fb68e8080c6871a",
-          "references/evidence-and-reuse.md": "0a573faf81e0410c19adb3ee02be8d3196c096dbe727d97f48bcd6d55e4b0e1e",
+          "references/evidence-and-reuse.md": "4d6e33ee67b9de6fa8a5a14688bd837def088b2bb1843c6dbc7929157fddb510",
           "references/manufacturing-feasibility.md": "3d1946992878edaed9b517b4cc3047812f6b875cfb08573b2fcf511dbfbff924",
           "references/model-selection.md": "c06fb520137ff9fb021c5b790c773ccd1b5bbb387ecabd86e8da3ca9d423bb3e",
           "references/project-continuity.md": "7485f6f1c75bf44c9524666ce0e02fe3c2667117ae01c5478856f395db69aa98",
@@ -27,15 +27,15 @@
           "references/source-validation.md": "d4f701b5d9cee0ba5846c5a187f443b77c511635ccc7ef232a8f59c9f5e3f1ad",
           "schemas/checkpoint-record.json": "36c16d66193ae71df81835c3874b9e3761244d0fa663ca203c221bcc7fe38666",
           "schemas/context-profile.json": "049255f35c3836b77bd38924b6b05b689d5cd7aaa24b360c170d3c94236ebfad",
-          "schemas/evidence-records.json": "fbb8e8c28d71861a36c986d549a7bdd26a6faa35c88b7382fbb77e9cba23b7e5",
+          "schemas/evidence-records.json": "5f111e5c9925430638f40c39efcd3558c710a1128d3c119cfdeb5827df0c7e4d",
           "schemas/handoff-manifest.json": "9303a68609d95e67204e63acbb255e635313cb543275784c995909bcf15c6616",
-          "schemas/run-request.json": "c0243b234950d38f81de1323d952fd98d161eb26913e559a9a5ded72ed42249f",
+          "schemas/run-request.json": "8e8809d202e214a12befdaaabe4309386e33bf6d5420903ef1087bb9bf21427b",
           "scripts/checkpoint.py": "96ccefc466e2534d5acde175ee55daf3648b8ae370e7b6bf4439b9bee81a2a21",
           "scripts/context_builder.py": "613be7dcf7509f19fc8e97e7fc8bdba544e34ce2316fc90fcd657091bb8f9365",
-          "scripts/evidence.py": "1fafa5124fb169d6bc4f65af39c31b88521aa0e037bf7dd2d02424068c052734",
+          "scripts/evidence.py": "b500902efc781ea92a1a82c6336b322b548bd2f98d49d4169f2433b24787b0b4",
           "scripts/handoff.py": "450f084193f3a48742099f084baf97f0566ed21a67200f51d5cce0a02866e1b4",
           "scripts/research_core.py": "724a7595dc8c2f99eb6a8ca88a9196e678a2b492132dd5ef6d8491bf3586a5b6",
-          "scripts/run_fingerprint.py": "d466141082614d83d277ea73fa41517da79dc4a4ba955b78c97154c2b708a197"
+          "scripts/run_fingerprint.py": "25cbd212db8d234ec04778076b1f317750aaa0d780534f323ebab3a1c625583d"
         }
       },
       "previous": [

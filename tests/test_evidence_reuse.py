@@ -104,6 +104,17 @@ class CanonicalEncodingTests(unittest.TestCase):
             with self.subTest(value=bad), self.assertRaises(InvalidProfile):
                 canonical_bytes(bad)
 
+    def test_vector_and_tensor_quantities_normalize_element_by_element(self):
+        left = {"lattice": {"value": ["3.6150", "+3.615", "36.15e-1"], "unit": "angstrom"}}
+        right = {"lattice": {"value": ["3.615", "3.615", "3.615"], "unit": "angstrom"}}
+        self.assertEqual(canonical_bytes(left), canonical_bytes(right))
+        tensor = {"cij": {"value": [["168.40", "121.4"], ["121.4", "168.4"]], "unit": "GPa"}}
+        self.assertEqual(canonical_bytes(tensor),
+                         b'{"cij":{"unit":"GPa","value":[["168.4","121.4"],["121.4","168.4"]]}}')
+        for bad in ([], [["1", "2"], ["3"]], ["1", ["2"]], [[[[["1"]]]]], [1.5]):
+            with self.subTest(value=bad), self.assertRaises(InvalidProfile):
+                canonical_bytes({"q": {"value": bad, "unit": "GPa"}})
+
 
 class EvidenceReuseTests(unittest.TestCase):
     def setUp(self):
@@ -345,3 +356,24 @@ class EvidenceReuseTests(unittest.TestCase):
         self.assertEqual(self.assessed(revision)["decision"], "REUSE")
         self.write("AUDIT.md", appendix.encode())
         self.assertIn("pinned provenance", self.assessed(self.publish(), code=2)["reason"])
+
+    def test_doi_reference_and_tensor_quantity_support_reuse(self):
+        self.request["nodes"]["integrated"]["not_applicable"].pop("geometry")
+        self.request["nodes"]["integrated"]["execution"]["geometry"] = {
+            "lattice": {"value": ["3.615", "3.615", "3.615"], "unit": "angstrom"}}
+        self.base = self.publish()
+        self.record_run()
+        record = self.records[0]
+        # SICI DOIs contain characters such as < > ; ( ) that are valid in a DOI suffix.
+        record["source"] = {"reference": "doi:10.1002/(SICI)1097-4636(199707)36:1<1::AID-JBM1>3.0.CO;2-T"}
+        record["quantities"] = [{
+            "id": "cij", "value": [["168.4", "121.4"], ["121.4", "168.4"]], "unit": "GPa",
+            "uncertainty": {"value": [["0.8", "0.6"], ["0.6", "0.8"]], "unit": "GPa"},
+        }]
+        revision = self.publish()
+        index = self.report(revision, "evidence")
+        self.assertEqual(index["issues"], [])
+        self.assertEqual(index["records"][0]["quantities"][0]["value"][0], ["168.4", "121.4"])
+        self.assertEqual(self.assessed(revision)["decision"], "REUSE")
+        record["quantities"][0]["uncertainty"]["value"] = ["0.8", "0.6"]
+        self.assertEqual(self.report(self.publish(), "evidence", code=2)["state"], "INCOMPLETE")

@@ -20,6 +20,7 @@ REQUIRED_FIELDS = {
     "boundary_conditions", "initial_conditions", "solver", "tolerances", "seed", "precision", "environment",
 }
 DECIMAL = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]{1,3})?")
+MAX_ARRAY_DEPTH = 4
 
 
 def require_v1(record, label):
@@ -39,10 +40,30 @@ def decimal_string(value):
     return plain
 
 
+def decimal_array(value, depth=0):
+    """Normalize a decimal string or a rectangular nested list of decimal strings."""
+    if not isinstance(value, list):
+        return decimal_string(value)
+    if not value or len(value) > MAX_ITEMS or depth >= MAX_ARRAY_DEPTH:
+        raise InvalidProfile("array quantities need nonempty nested lists of decimal strings")
+    items = [decimal_array(item, depth + 1) for item in value]
+    if len({json.dumps(shape(item)) for item in items}) != 1:
+        raise InvalidProfile("array quantities must be rectangular")
+    return items
+
+
+def shape(value):
+    return [len(value), *shape(value[0])] if isinstance(value, list) else []
+
+
+def flat(value):
+    return [scalar for item in value for scalar in flat(item)] if isinstance(value, list) else [value]
+
+
 def quantity(value):
     if not isinstance(value, dict) or not text_value(value.get("unit")):
         raise InvalidProfile("quantities need an explicit unit")
-    return {"value": decimal_string(value.get("value")), "unit": value["unit"]}
+    return {"value": decimal_array(value.get("value")), "unit": value["unit"]}
 
 
 def normalize(value):

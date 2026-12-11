@@ -55,7 +55,7 @@
       "properties": {
         "execution": {
           "type": "object",
-          "description": "Each standard field is present here or documented in not_applicable. Additional execution fields contribute to the fingerprint. Decimal quantities use value strings and explicit units.",
+          "description": "Each standard field is present here or documented in not_applicable. Additional execution fields contribute to the fingerprint. Decimal quantities use value strings, or rectangular nested lists of value strings for vectors and tensors, and explicit units.",
           "properties": {
             "code": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/$defs/git_file"}},
             "inputs": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/$defs/git_file"}},
