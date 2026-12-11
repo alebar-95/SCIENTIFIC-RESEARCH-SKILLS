@@ -241,7 +241,7 @@ class ReleaseTests(unittest.TestCase):
         skills = {skill.name: skill for skill in load_lock(ROOT)}
         core = skills["research-core"]
         previous = {release.version for release in core.previous}
-        self.assertTrue({"1.0.0", "1.1.0", "2.0.0-rc.2", "2.0.0-rc.3", "2.0.0-rc.4"} <= previous)
+        self.assertTrue({"1.0.0", "1.1.0", "2.0.0-rc.2", "2.0.0-rc.3", "2.0.0-rc.4", "2.0.0-rc.5"} <= previous)
         self.assertEqual(skills["verification-before-completion"].current.source_paths, {"LICENSE": "LICENSE"})
 
 
