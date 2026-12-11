@@ -11,7 +11,9 @@ sys.path.insert(0, str(SKILL_SCRIPTS))
 
 import checkpoint
 import context_builder
+import evidence
 import handoff
+import run_fingerprint
 from context_builder import InvalidProfile
 
 
@@ -49,6 +51,19 @@ def main():
     receive = actions.add_parser("verify", help="verify a handoff from stdin in the receiving checkout")
     project_arguments(receive)
     receive.add_argument("--recipient", required=True)
+
+    registry = commands.add_parser("evidence", help="index existing evidence through the task profile")
+    project_arguments(registry)
+    schema_argument(registry, "evidence-records.json")
+    registry.add_argument("--claim")
+    fingerprint = commands.add_parser("fingerprint", help="compute a pinned execution identity")
+    project_arguments(fingerprint)
+    schema_argument(fingerprint, "run-request.json")
+    reuse = commands.add_parser("reuse", help="assess whether an original run may be reused")
+    project_arguments(reuse)
+    reuse.add_argument("--evidence-id", required=True)
+    reuse.add_argument("--no-cache", action="store_true")
+    reuse.add_argument("--purpose", choices=evidence.PURPOSES, default="routine")
     args = parser.parse_args()
     if getattr(args, "schema", False):
         try:
@@ -67,6 +82,13 @@ def main():
             result = context_builder.build(*scope)
         elif args.command == "checkpoint":
             result = checkpoint.build(*scope)
+        elif args.command == "evidence":
+            result = evidence.index(*scope, claim=args.claim)
+        elif args.command == "fingerprint":
+            result = run_fingerprint.build(*scope)
+        elif args.command == "reuse":
+            result = evidence.reuse(*scope, evidence_id=args.evidence_id, no_cache=args.no_cache,
+                                    purpose=args.purpose)
         elif args.action == "build":
             result = handoff.make_manifest(checkpoint.build(*scope), args.sender, args.recipient)
             if args.format == "markdown":

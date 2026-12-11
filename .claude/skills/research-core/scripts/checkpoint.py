@@ -1,13 +1,12 @@
 """Check a pinned project checkpoint, its evidence, and scoped Git state."""
 
 import hashlib
-from pathlib import PurePosixPath
 import re
 import unicodedata
 
 from context_builder import (
     SHA, InvalidProfile, Revision, Unavailable, identifier, locator_path, mapping,
-    pointer_value, projected_agent, read_json, read_profile, selected_sources, selection,
+    pointer_value, projected_agent, read_profile, selected_sources, structured_record,
 )
 
 VERSION = "1.0"
@@ -64,32 +63,6 @@ def list_field(report, record, field, *, required_items=False):
         issue(report, field, "Expected a bounded list" + (" with at least one entry." if required_items else "."))
         return []
     return value
-
-
-def checkpoint_record(contents, path, anchor):
-    selected = selection(contents, path, anchor)
-    if PurePosixPath(path).suffix.lower() == ".json":
-        return mapping(read_json(selected), "checkpoint record")
-    if PurePosixPath(path).suffix.lower() not in {".md", ".markdown"}:
-        raise InvalidProfile("checkpoint source must be Markdown or JSON")
-    marker = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
-    blocks = []
-    fence = None
-    for line in selected.decode("utf-8").splitlines(keepends=True):
-        match = marker.match(line)
-        if fence is None:
-            if match:
-                fence, info = match.groups()
-                data = [] if info.strip() == "json research-checkpoint" else None
-        elif match and match[1][0] == fence[0] and len(match[1]) >= len(fence) and not match[2].strip():
-            if data is not None:
-                blocks.append("".join(data).encode("utf-8"))
-            fence = None
-        elif data is not None:
-            data.append(line)
-    if len(blocks) != 1 or (fence and data is not None):
-        raise InvalidProfile("expected a single complete research-checkpoint JSON block; review Markdown manually")
-    return mapping(read_json(blocks[0]), "checkpoint record")
 
 
 def project_record(record, fields):
@@ -379,7 +352,8 @@ def build(root, sha, profile_path, task_id, milestone=None):
         contents = revision.blob(path)
         report["checkpoint"] = {"path": path, "revision": sha, "anchor": anchor,
                                 "sha256": hashlib.sha256(contents).hexdigest()}
-        record = project_record(checkpoint_record(contents, path, anchor), fields)
+        record = mapping(structured_record(contents, path, anchor, "research-checkpoint"), "checkpoint record")
+        record = project_record(record, fields)
     except Unavailable as exc:
         issue(report, "checkpoint", str(exc), blocked=True)
         return finish(report)

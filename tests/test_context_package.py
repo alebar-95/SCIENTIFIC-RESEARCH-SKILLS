@@ -16,10 +16,12 @@ from mirror import TOOLKIT, apply_mirror, plan_mirror, verify_mirror_index
 from rollout import git, verify_git_payload
 from validate import validate
 from test_checkpoint_handoff import ARTIFACT, ARTIFACT_BYTES, checkpoint_record
+from test_evidence_reuse import CODE, CODE_BYTES, INPUT, INPUT_BYTES, RESULT, RESULT_BYTES
+from test_evidence_reuse import fixture_evidence, fixture_profile, fixture_request
 
 PUBLISHED = "7814b38d104f9025868e05490a70ed1fdb4ca436"
 PUBLISHED_REF = "refs/tags/research-core-v1.1.0^{commit}"
-RC2_02 = "5a65ac343429774b530063678711dcdcc7885378"
+RC2_03 = "ade7817b38eafe1a88ae22c48702c86cfdf1edce"
 ENTRY_POINT = "scripts/research_core.py"
 
 
@@ -44,27 +46,40 @@ class ContextPackageTests(unittest.TestCase):
             seed = external / "source-project"
             seed.mkdir()
             git(seed, "init", "--quiet", "-b", "main")
-            (seed / ARTIFACT).parent.mkdir()
-            (seed / ARTIFACT).write_bytes(ARTIFACT_BYTES)
+            git(seed, "config", "core.autocrlf", "false")
+            for path, data in ((ARTIFACT, ARTIFACT_BYTES), (CODE, CODE_BYTES),
+                               (INPUT, INPUT_BYTES), (RESULT, RESULT_BYTES)):
+                artifact = seed / path
+                artifact.parent.mkdir(parents=True, exist_ok=True)
+                artifact.write_bytes(data)
             git(seed, "add", "--all")
             research_head = commit(seed, "Synthetic evidence")
             record = checkpoint_record(research_head)
-            record["project"] = "package-fixture"
-            profile = {
-                "schema_version": "1.0", "project": "package-fixture",
-                "tasks": {"T1": {"checkpoint": {"source_id": "state"}, "sources": [
-                    {"id": "state", "level": "L1", "path": "CURRENT_STATE.md",
-                     "anchor": "T1", "required": True},
-                ]}},
-                "budget": {"limit": 4096, "unit": "bytes"},
-            }
+            profile = fixture_profile()
+            record["project"] = profile["project"]
+            task = profile["tasks"]["T1"]
+            task["checkpoint"] = {"source_id": "state"}
+            task["sources"].append({"id": "state", "level": "L1", "path": "CURRENT_STATE.md",
+                                    "anchor": "T1", "required": True})
+            profile["budget"] = {"limit": 8192, "unit": "bytes"}
             (seed / "research-context.json").write_bytes(json.dumps(profile).encode("utf-8"))
             (seed / "CURRENT_STATE.md").write_bytes(
                 b"# State\n\n## T1\n\n```json research-checkpoint\n"
                 + json.dumps(record).encode() + b"\n```\n"
             )
+            request = fixture_request()
+            (seed / "run-request.json").write_bytes(json.dumps(request).encode())
             git(seed, "add", "--all")
-            revision = commit(seed, "Synthetic project context")
+            run_revision = commit(seed, "Synthetic project context and run request")
+            fingerprint = self.python(external, ROOT / "skills/research-core" / ENTRY_POINT,
+                                      "fingerprint", "--project-root", str(seed),
+                                      "--revision", run_revision, "--task", "T1", isolated=True)
+            registry = {"schema_version": "1.0", "records": [
+                fixture_evidence(request, json.loads(fingerprint), run_revision),
+            ]}
+            (seed / "evidence.json").write_bytes(json.dumps(registry).encode())
+            git(seed, "add", "--all")
+            revision = commit(seed, "Record synthetic run")
             receiver = external / "receipt-project"
             git(external, "clone", "--quiet", "--no-local", "-c", "core.autocrlf=false", str(seed), str(receiver))
             (external / "context_builder.py").write_text("raise RuntimeError('wrong import')\n", encoding="utf-8")
@@ -72,7 +87,7 @@ class ContextPackageTests(unittest.TestCase):
 
             paths = tuple(path.as_posix() for path in DESTINATIONS)
             reports = []
-            for base, layouts in ((PUBLISHED, ("host-only", "mirror")), (RC2_02, ("prior-candidate",))):
+            for base, layouts in ((PUBLISHED, ("host-only", "mirror")), (RC2_03, ("prior-candidate",))):
                 archived = git(ROOT, "archive", "--format=zip", base, "--", *paths, "skills", *TOOLKIT, raw=True)
                 with ZipFile(BytesIO(archived)) as baseline:
                     for name in layouts:
@@ -131,7 +146,9 @@ class ContextPackageTests(unittest.TestCase):
         installed = [target / destination / "research-core" / ENTRY_POINT for destination in DESTINATIONS]
         schemas = (("context-profile.json", ("context",)),
                    ("checkpoint-record.json", ("checkpoint",)),
-                   ("handoff-manifest.json", ("handoff", "build")))
+                   ("handoff-manifest.json", ("handoff", "build")),
+                   ("evidence-records.json", ("evidence",)),
+                   ("run-request.json", ("fingerprint",)))
         for entry, receiving_entry in zip(installed, reversed(installed)):
             for schema, command in schemas:
                 self.assertEqual(
@@ -142,7 +159,7 @@ class ContextPackageTests(unittest.TestCase):
                                  "--revision", revision, "--task", "T1", isolated=True)
             data = json.loads(report)
             self.assertEqual((data["revision"], data["state"]), (revision, "COMPLETE"))
-            self.assertEqual([item["id"] for item in data["sections"]], ["state"])
+            self.assertEqual([item["id"] for item in data["sections"]], ["state", "registry", "request"])
             reports.append(report)
             check = self.python(external, entry, "checkpoint", "--project-root", str(producer),
                                 "--revision", revision, "--task", "T1", isolated=True)
@@ -154,6 +171,16 @@ class ContextPackageTests(unittest.TestCase):
                                 "--revision", revision, "--task", "T1", "--recipient", "reviewer",
                                 isolated=True, data=manifest)
             self.assertEqual(json.loads(proof)["recipient_access"], "VERIFIED_IN_THIS_CHECKOUT")
+            args = ("--project-root", str(receiver), "--revision", revision, "--task", "T1")
+            index = json.loads(self.python(external, receiving_entry, "evidence", *args, isolated=True))
+            fingerprint = json.loads(self.python(external, receiving_entry, "fingerprint", *args, isolated=True))
+            eligibility = json.loads(self.python(external, receiving_entry, "reuse", *args,
+                                                 "--evidence-id", "E1", isolated=True))
+            record, = index["records"]
+            self.assertEqual(record["id"], "E1")
+            self.assertEqual(fingerprint["execution_sha256"], record["run"]["execution_sha256"])
+            self.assertEqual(eligibility["decision"], "REUSE")
+            self.assertEqual(eligibility["original_run"], record["run"])
 
         self.assertFalse(list(target.rglob("__pycache__")))
         self.assertEqual(git(target, "status", "--porcelain"), "")
