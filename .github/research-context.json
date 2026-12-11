@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "project": "research-core-distribution",
+  "commands": {
+    "inventory": {
+      "argv": ["python", "-E", "-B", "scripts/validate.py", "--strict-inventory"],
+      "inputs": ["scripts/validate.py", "skills-lock.json"],
+      "timeout_seconds": 60
+    },
+    "regression": {
+      "argv": ["python", "-B", "-m", "unittest", "discover", "-s", "tests", "-v"],
+      "timeout_seconds": 900
+    }
+  },
+  "tasks": {
+    "ci-quick": {
+      "verification": {
+        "budget_seconds": 90,
+        "checks": [{"id": "inventory", "command_id": "inventory", "applicable": true}]
+      }
+    },
+    "ci-full": {
+      "verification": {
+        "budget_seconds": 960,
+        "checks": [
+          {"id": "inventory", "command_id": "inventory", "applicable": true},
+          {"id": "regression", "command_id": "regression", "applicable": true}
+        ]
+      }
+    }
+  }
+}

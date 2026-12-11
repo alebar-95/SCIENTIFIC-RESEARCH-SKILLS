@@ -1,4 +1,4 @@
-"""Portable, read-only RESEARCH-CORE entry point."""
+"""Portable RESEARCH-CORE entry point for pinned records and approved checks."""
 
 import argparse
 import json
@@ -13,6 +13,7 @@ import checkpoint
 import context_builder
 import evidence
 import handoff
+import research_verify
 import run_fingerprint
 from context_builder import InvalidProfile
 
@@ -64,6 +65,14 @@ def main():
     reuse.add_argument("--evidence-id", required=True)
     reuse.add_argument("--no-cache", action="store_true")
     reuse.add_argument("--purpose", choices=evidence.PURPOSES, default="routine")
+    verify = commands.add_parser("verify", help="run verification checks allowed by the pinned task profile")
+    project_arguments(verify)
+    schema_argument(verify, "context-profile.json")
+    verify.add_argument("--report-dir", type=Path, help="write the detailed manifest to a new directory")
+    verify.add_argument("--save-logs", action="store_true", help="include bounded command logs in the report directory")
+    verify.add_argument("--no-cache", action="store_true", help="run fresh checks even when prior evidence is eligible")
+    verify.add_argument("--allow-heavy", action="store_true", help="execute heavy checks with an explicit time budget")
+    verify.add_argument("--budget-seconds", type=int, help="cap the suite budget in the pinned profile")
     args = parser.parse_args()
     if getattr(args, "schema", False):
         try:
@@ -89,6 +98,10 @@ def main():
         elif args.command == "reuse":
             result = evidence.reuse(*scope, evidence_id=args.evidence_id, no_cache=args.no_cache,
                                     purpose=args.purpose)
+        elif args.command == "verify":
+            result = research_verify.verify(*scope, report_dir=args.report_dir, save_logs=args.save_logs,
+                                            no_cache=args.no_cache, allow_heavy=args.allow_heavy,
+                                            budget=args.budget_seconds)
         elif args.action == "build":
             result = handoff.make_manifest(checkpoint.build(*scope), args.sender, args.recipient)
             if args.format == "markdown":
@@ -100,6 +113,8 @@ def main():
     except InvalidProfile as exc:
         parser.exit(1, f"invalid input: {exc}\n")
     print(json.dumps(result, ensure_ascii=True, indent=2, sort_keys=True))
+    if args.command == "verify":
+        return research_verify.EXIT_CODES[result["state"]]
     return 0 if result["state"] == "COMPLETE" else 2
 
 

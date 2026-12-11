@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RESEARCH-CORE verification manifest",
+  "type": "object",
+  "required": ["kind", "schema_version", "revision", "task_id", "state", "reason", "checks", "stage_gate_decision"],
+  "properties": {
+    "kind": {"const": "research-verification"},
+    "schema_version": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "revision": {"$ref": "#/$defs/revision"},
+    "task_id": {"type": "string"},
+    "project": {"type": "string"},
+    "profile": {"$ref": "#/$defs/input"},
+    "state": {"$ref": "#/$defs/outcome"},
+    "reason": {"type": "string"},
+    "budget_seconds": {"type": "integer", "minimum": 1},
+    "duration_ms": {"type": "integer", "minimum": 0},
+    "stage_gate_decision": {"type": "null"},
+    "checks": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/check"}}
+  },
+  "if": {"properties": {"state": {"const": "PASS"}}},
+  "then": {"properties": {"checks": {"contains": {
+    "required": ["outcome", "evidence_origin"],
+    "properties": {"outcome": {"const": "PASS"}, "evidence_origin": {"const": "executed_now"}}
+  }}}},
+  "$defs": {
+    "outcome": {"enum": ["PASS", "FAIL", "INCOMPLETE", "BLOCKED", "SKIPPED", "NOT_APPLICABLE"]},
+    "revision": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "input": {
+      "type": "object", "required": ["path", "revision", "sha256"],
+      "properties": {"path": {"type": "string"}, "revision": {"$ref": "#/$defs/revision"}, "sha256": {"$ref": "#/$defs/digest"}}
+    },
+    "log": {
+      "type": ["object", "null"], "required": ["path", "sha256", "bytes", "truncated"],
+      "properties": {
+        "path": {"type": ["string", "null"]},
+        "sha256": {"$ref": "#/$defs/digest"},
+        "bytes": {"type": "integer", "minimum": 0, "maximum": 65536},
+        "truncated": {"type": "boolean"}
+      }
+    },
+    "check": {
+      "type": "object",
+      "required": ["id", "command_id", "required", "applicable", "fresh_required", "outcome", "reason",
+                   "evidence_origin", "exit_code", "duration_ms", "log"],
+      "properties": {
+        "id": {"type": "string"},
+        "command_id": {"type": "string"},
+        "required": {"type": "boolean"},
+        "applicable": {"type": ["boolean", "null"]},
+        "fresh_required": {"type": "boolean"},
+        "outcome": {"$ref": "#/$defs/outcome"},
+        "reason": {"type": "string"},
+        "evidence_origin": {"enum": ["executed_now", "reused", null]},
+        "exit_code": {"type": ["integer", "null"]},
+        "duration_ms": {"type": ["integer", "null"], "minimum": 0},
+        "log": {"$ref": "#/$defs/log"},
+        "inputs": {"type": "array", "items": {"$ref": "#/$defs/input"}},
+        "original_run": {
+          "type": "object", "required": ["id", "revision", "execution_sha256", "target", "outcome"],
+          "properties": {
+            "id": {"type": "string"}, "revision": {"$ref": "#/$defs/revision"},
+            "execution_sha256": {"$ref": "#/$defs/digest"}, "target": {"type": "string"}, "outcome": {"const": "completed"}
+          }
+        }
+      },
+      "if": {"properties": {"evidence_origin": {"const": "reused"}}},
+      "then": {
+        "required": ["original_run", "evidence_record", "evidence_artifacts"],
+        "properties": {"log": {"type": "null"}, "exit_code": {"type": "null"}, "duration_ms": {"type": "null"}}
+      }
+    }
+  }
+}

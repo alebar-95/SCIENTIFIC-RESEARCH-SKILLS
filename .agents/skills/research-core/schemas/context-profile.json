@@ -13,6 +13,12 @@
       "propertyNames": {"$ref": "#/$defs/id"},
       "additionalProperties": {"$ref": "#/$defs/task"}
     },
+    "commands": {
+      "description": "Project-approved command IDs used by the selected task's verification checks.",
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/command"}
+    },
     "budget": {
       "type": "object",
       "required": ["unit", "limit"],
@@ -53,6 +59,53 @@
   ],
   "$defs": {
     "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"},
+    "seconds": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+    "command": {
+      "type": "object",
+      "required": ["argv", "timeout_seconds"],
+      "properties": {
+        "argv": {
+          "type": "array", "minItems": 1, "maxItems": 64,
+          "prefixItems": [{"$ref": "#/$defs/id"}],
+          "items": {"type": "string", "maxLength": 2048}
+        },
+        "cwd": {"type": "string", "minLength": 1, "maxLength": 512, "default": "."},
+        "inputs": {
+          "type": "array", "maxItems": 64, "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1, "maxLength": 512}
+        },
+        "version": {"type": ["string", "null"], "minLength": 1, "maxLength": 512},
+        "heavy": {"type": "boolean", "default": false},
+        "timeout_seconds": {"$ref": "#/$defs/seconds"}
+      }
+    },
+    "verification": {
+      "type": "object",
+      "required": ["budget_seconds", "checks"],
+      "properties": {
+        "budget_seconds": {"$ref": "#/$defs/seconds"},
+        "checks": {
+          "type": "array", "maxItems": 64,
+          "items": {
+            "type": "object",
+            "required": ["id", "command_id", "applicable"],
+            "dependentRequired": {"evidence_id": ["criterion_id", "requirement_id"]},
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "command_id": {"$ref": "#/$defs/id"},
+              "required": {"type": "boolean", "default": true},
+              "applicable": {"type": ["boolean", "null"]},
+              "applicability_reason": {"type": "string", "minLength": 1, "maxLength": 512},
+              "skip_reason": {"type": "string", "minLength": 1, "maxLength": 512},
+              "fresh_required": {"type": "boolean", "default": true},
+              "evidence_id": {"$ref": "#/$defs/id"},
+              "criterion_id": {"$ref": "#/$defs/id"},
+              "requirement_id": {"$ref": "#/$defs/id"}
+            }
+          }
+        }
+      }
+    },
     "sources": {
       "type": "array",
       "maxItems": 64,
@@ -103,6 +156,7 @@
             }
           }
         },
+        "verification": {"$ref": "#/$defs/verification"},
         "dependencies": {
           "type": "array", "maxItems": 64, "uniqueItems": true,
           "items": {"$ref": "#/$defs/id"}

@@ -4,7 +4,7 @@ description: Guide rigorous scientific and engineering research, including physi
 license: LICENSE.txt
 compatibility: Portable Markdown instructions for Codex and Claude Code. Project tools and evidence are used only when available and authorized.
 metadata:
-  version: "2.0.0-rc.4"
+  version: "2.0.0-rc.5"
 ---
 
 # RESEARCH-CORE
@@ -35,6 +35,7 @@ Use this workflow for work that changes a scientific claim, model, validated res
 | Validate a mapped checkpoint or build and verify a pinned handoff | [Continuity tools](references/continuity-tools.md) |
 | Resume, checkpoint, compare or reuse runs | [Project continuity](references/project-continuity.md) |
 | Index evidence, fingerprint a run or assess reuse | [Evidence and reuse](references/evidence-and-reuse.md) |
+| Run authorized project checks and record their evidence | [Research Verify](references/research-verify.md) |
 | Final scientific claims, verification or peer review | [Scientific audit](references/scientific-audit.md) |
 | Paper lookup, literature screening, DOI or source checking | [Source validation](references/source-validation.md) |
 
