@@ -1,9 +1,9 @@
 # Context Builder
 
-Use the read-only Context Builder when a project has a reviewed context profile and Git and Python 3.10+ are available. Invoke the script from the verified copy of this skill. On Windows, use `py -3 -B` if appropriate.
+Use the read-only Context Builder when a project has a reviewed context profile and Git and Python 3.10+ are available. Invoke the script from the verified copy of this skill. On Windows, use `py -3 -I -B` if appropriate.
 
 ```sh
-python3 -B .agents/skills/research-core/scripts/research_core.py context \
+python3 -I -B .agents/skills/research-core/scripts/research_core.py context \
   --project-root <checkout-root> --revision <full-commit-id> --task <task-id>
 ```
 
@@ -39,7 +39,7 @@ Markdown anchors match one exact ATX heading outside fenced code blocks and sele
 
 Selected rows identify the Git revision, source path, optional anchor and SHA-256 of the entire blob. `size_bytes` counts UTF-8 bytes of the selected section or compact ASCII-escaped JSON value. The total counts a repeated identical locator once. A byte budget preserves required sections and lists optional omissions. The budget reports the byte size even when required material exceeds the limit. With a token budget, `budget_status` is `INCOMPLETE` while the content index can be complete. Read any omitted evidence required for the decision through a new scoped locator.
 
-Optional `agent.recommended` and `agent.observed` entries can supply capability tier and reasoning effort. By default the index omits model identifiers. An approved policy can allow `model_id`. Set `capability_key` to `model_tier` for that local vocabulary. Avoid putting model identifiers or sensitive details into locator names.
+Optional `agent.recommended` entries can supply capability tier and reasoning effort. Record session observations in the session checkpoint under the local policy. Legacy `agent.observed` entries describe saved observations. The default policy rejects `model_id` in the versioned profile. Set `allow_model_id: true` only with project authorization. Set `capability_key` to `model_tier` when the project uses that field. Keep sensitive details out of locator names. Use an explicit `bytes` budget for an enforceable size comparison.
 
 ## Continue without the runtime
 

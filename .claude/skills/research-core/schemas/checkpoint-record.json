@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RESEARCH-CORE checkpoint record",
+  "description": "A normalized projection of a project's canonical checkpoint. An incomplete record can be read but cannot produce a complete handoff.",
+  "type": "object",
+  "required": [
+    "project", "task_id", "milestone_id", "requirement_ids", "objective", "scope",
+    "gates", "claims", "decisions", "assumptions", "commands", "environment",
+    "tests", "errors", "counterexamples", "approvals", "blockers", "next_action",
+    "owner", "claimed_paths", "review_state", "review_requirement", "git", "artifacts"
+  ],
+  "properties": {
+    "schema_version": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "project": {"$ref": "#/$defs/id"},
+    "task_id": {"$ref": "#/$defs/id"},
+    "milestone_id": {"$ref": "#/$defs/id"},
+    "requirement_ids": {
+      "type": "array", "maxItems": 64, "uniqueItems": true,
+      "items": {"$ref": "#/$defs/id"}
+    },
+    "objective": {"$ref": "#/$defs/text"},
+    "scope": {"$ref": "#/$defs/text"},
+    "environment": {"$ref": "#/$defs/text"},
+    "next_action": {"$ref": "#/$defs/text"},
+    "owner": {"$ref": "#/$defs/id"},
+    "review_state": {"$ref": "#/$defs/text"},
+    "review_requirement": {"enum": ["independent", "standard", "none"]},
+    "claimed_paths": {
+      "type": "array", "maxItems": 64,
+      "items": {"oneOf": [
+        {"$ref": "#/$defs/path"},
+        {"type": "object", "required": ["path", "owner"], "properties": {
+          "path": {"$ref": "#/$defs/path"}, "owner": {"$ref": "#/$defs/id"}
+        }}
+      ]}
+    },
+    "git": {
+      "type": "object",
+      "required": ["head", "base", "branch", "changes"],
+      "properties": {
+        "head": {"$ref": "#/$defs/commit"},
+        "base": {"$ref": "#/$defs/commit"},
+        "branch": {"type": "string", "minLength": 1, "maxLength": 255},
+        "pull_request": {"description": "Optional locator in the project's existing format."},
+        "changes": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/change"}}
+      }
+    },
+    "artifacts": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/artifact"}},
+    "gates": {
+      "type": "array", "minItems": 1, "maxItems": 64,
+      "items": {"type": "object", "required": ["id", "criterion", "outcome"], "properties": {
+        "id": {"$ref": "#/$defs/id"}, "criterion": {"$ref": "#/$defs/text"}, "outcome": {"$ref": "#/$defs/text"}
+      }}
+    },
+    "claims": {
+      "type": "array", "maxItems": 64,
+      "items": {
+        "type": "object", "required": ["id", "claim_type", "verification_state", "criterion_outcome"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "claim_type": {"enum": ["hypothesis", "assumption", "estimate", "fact_from_source", "theoretical_result", "numerical_result", "measurement"]},
+          "verification_state": {"$ref": "#/$defs/text"}, "criterion_outcome": {"$ref": "#/$defs/text"},
+          "local_label": {"$ref": "#/$defs/text"}
+        }
+      }
+    },
+    "tests": {
+      "type": "array", "maxItems": 64,
+      "items": {"type": "object", "required": ["id", "outcome"], "properties": {
+        "id": {"$ref": "#/$defs/id"}, "outcome": {"$ref": "#/$defs/text"}
+      }}
+    },
+    "decisions": {"$ref": "#/$defs/notes"},
+    "assumptions": {"$ref": "#/$defs/notes"},
+    "commands": {"$ref": "#/$defs/notes"},
+    "errors": {"$ref": "#/$defs/notes"},
+    "counterexamples": {"$ref": "#/$defs/notes"},
+    "approvals": {"$ref": "#/$defs/notes"},
+    "blockers": {"$ref": "#/$defs/notes"},
+    "agent": {"type": "object", "description": "Optional recommended and observed levels, subject to the context profile's model policy."}
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"},
+    "path": {"type": "string", "minLength": 1, "maxLength": 512},
+    "commit": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "notes": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/text"}},
+    "artifact": {
+      "type": "object",
+      "required": ["id", "path", "sha256"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "path": {"$ref": "#/$defs/path"},
+        "revision": {"$ref": "#/$defs/commit"}, "sha256": {"$ref": "#/$defs/digest"},
+        "required": {"type": "boolean", "default": true}
+      }
+    },
+    "change": {
+      "type": "object",
+      "required": ["path", "owner", "states"],
+      "properties": {
+        "path": {"$ref": "#/$defs/path"}, "owner": {"$ref": "#/$defs/id"},
+        "states": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["staged", "unstaged", "untracked"]}
+        },
+        "sha256": {"anyOf": [{"$ref": "#/$defs/digest"}, {"type": "null"}]},
+        "required": {"type": "boolean", "default": true}
+      }
+    }
+  }
+}
