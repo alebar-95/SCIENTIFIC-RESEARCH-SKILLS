@@ -55,7 +55,7 @@ def read_manifest(stream):
     if len(contents) > MAX_MANIFEST_BYTES:
         raise InvalidProfile("handoff exceeds the manifest byte limit")
     if contents.lstrip().startswith(b"# Research handoff"):
-        match = re.search(rb"(?m)^```json research-handoff\r?\n([\s\S]*?)^```(?:\r?\n)?\Z", contents)
+        match = re.search(rb"(?m)^```json research-handoff\r?\n([\s\S]*?)^```[ \t\r\n]*\Z", contents)
         if not match:
             raise InvalidProfile("expected a research-handoff JSON block")
         contents = match[1]
