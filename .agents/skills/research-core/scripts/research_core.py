@@ -9,6 +9,7 @@ sys.dont_write_bytecode = True
 SKILL_SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SKILL_SCRIPTS))
 
+import benchmark
 import checkpoint
 import context_builder
 import evidence
@@ -17,16 +18,18 @@ import research_verify
 import roadmap
 import run_fingerprint
 import task_router
+import usage_tracker
 from context_builder import InvalidProfile
 
 
-def project_arguments(command, *, task=True):
+def project_arguments(command, *, task=True, milestone=True):
     command.add_argument("--project-root", type=Path)
     command.add_argument("--revision")
     if task:
         command.add_argument("--task")
     command.add_argument("--profile", default="research-context.json")
-    command.add_argument("--milestone")
+    if milestone:
+        command.add_argument("--milestone")
 
 
 def schema_argument(command, name):
@@ -84,6 +87,14 @@ def main():
     project_arguments(route)
     schema_argument(route, "context-profile.json")
     route.add_argument("--propose-owner", help="assess a particular recorded assignment option")
+    usage = commands.add_parser("usage", help="index recorded usage observations")
+    project_arguments(usage, task=False, milestone=False)
+    usage.add_argument("--task", help="project observations for one task")
+    usage.add_argument("--format", choices=("json", "csv", "csv-v1"), default="json")
+    schema_argument(usage, "usage-trace.json")
+    paired = commands.add_parser("benchmark", help="compare runs against a frozen paired protocol")
+    project_arguments(paired, task=False, milestone=False)
+    schema_argument(paired, "benchmark-protocol.json")
     args = parser.parse_args()
     if getattr(args, "schema", False):
         try:
@@ -93,12 +104,12 @@ def main():
         return 0
     if not (args.project_root and args.revision):
         parser.error("--project-root and --revision are required")
-    if args.command != "roadmap" and not args.task:
+    if args.command not in ("roadmap", "usage", "benchmark") and not args.task:
         parser.error("--project-root, --revision and --task are required")
     if args.command == "handoff" and args.action == "build" and not (args.sender and args.recipient):
         export.error("--sender and --recipient are required")
 
-    scope = (args.project_root, args.revision, args.profile, getattr(args, "task", None), args.milestone)
+    scope = (args.project_root, args.revision, args.profile, getattr(args, "task", None), getattr(args, "milestone", None))
     try:
         if args.command == "context":
             result = context_builder.build(*scope)
@@ -120,6 +131,15 @@ def main():
                                    dashboard=args.dashboard)
         elif args.command == "route":
             result = task_router.route(*scope, propose_owner=args.propose_owner)
+        elif args.command == "usage":
+            result = usage_tracker.build(args.project_root, args.revision, args.profile, args.task)
+            if args.format != "json" and result["state"] != "BLOCKED":
+                print(usage_tracker.export_csv(result, legacy=args.format == "csv-v1"), end="")
+                if result["state"] != "COMPLETE":
+                    print("usage export is incomplete; read the JSON report for trace issues", file=sys.stderr)
+                return 0 if result["state"] == "COMPLETE" else 2
+        elif args.command == "benchmark":
+            result = benchmark.build(args.project_root, args.revision, args.profile)
         elif args.action == "build":
             result = handoff.make_manifest(checkpoint.build(*scope), args.sender, args.recipient)
             if args.format == "markdown":
