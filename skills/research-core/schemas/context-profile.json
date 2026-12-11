@@ -19,6 +19,48 @@
       "propertyNames": {"$ref": "#/$defs/id"},
       "additionalProperties": {"$ref": "#/$defs/command"}
     },
+    "roadmap": {
+      "type": "object",
+      "required": ["source_id"],
+      "properties": {
+        "source_id": {"$ref": "#/$defs/id"},
+        "fields": {
+          "description": "JSON Pointers to canonical roadmap sections, relative to the selected source.",
+          "type": "object",
+          "additionalProperties": {"type": "string", "maxLength": 256}
+        },
+        "dashboard": {
+          "type": "object",
+          "required": ["source_id", "fields"],
+          "properties": {
+            "source_id": {"$ref": "#/$defs/id"},
+            "fields": {"$ref": "#/$defs/ids"}
+          }
+        }
+      }
+    },
+    "routing": {
+      "type": "object",
+      "properties": {
+        "agents": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {
+            "allOf": [{"$ref": "#/$defs/model"}],
+            "properties": {
+              "quota": {
+                "type": "object",
+                "properties": {
+                  "state": {"enum": ["available", "exhausted", "unknown"]},
+                  "observed_at": {"type": ["string", "null"]},
+                  "window": {"type": ["string", "null"]}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "budget": {
       "type": "object",
       "required": ["unit", "limit"],
@@ -59,6 +101,51 @@
   ],
   "$defs": {
     "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"},
+    "ids": {"type": "array", "maxItems": 64, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "planning": {
+      "type": "object",
+      "properties": {
+        "work_package_id": {"$ref": "#/$defs/id"},
+        "requirement_ids": {"$ref": "#/$defs/ids"},
+        "contribution": {
+          "type": "object", "required": ["kind", "statement"],
+          "properties": {"kind": {"enum": ["decision", "uncertainty", "service"]}, "statement": {"type": "string"}}
+        },
+        "deliverable": {"type": "string"},
+        "definition_of_done": {"type": "string"},
+        "priority": {"type": "integer", "minimum": 0},
+        "stop_reached": {"type": "boolean"},
+        "hypothesis": {"type": "string"},
+        "risk": {"type": "string"},
+        "activation_condition": {"type": "string"},
+        "deferral_reason": {"type": "string"},
+        "dependencies": {
+          "type": "array", "maxItems": 64,
+          "items": {
+            "type": "object", "required": ["kind", "id"],
+            "properties": {"kind": {"enum": ["task", "gate", "milestone"]}, "id": {"$ref": "#/$defs/id"}}
+          }
+        },
+        "class": {"enum": ["T0", "T1", "T2", "T3", "T4"]},
+        "reviewer": {"$ref": "#/$defs/id"},
+        "independent_review": {"type": "boolean"},
+        "producer_ids": {"$ref": "#/$defs/ids"},
+        "owner_candidates": {"$ref": "#/$defs/ids"},
+        "claimed_paths": {
+          "type": "array", "maxItems": 64, "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1, "maxLength": 512}
+        },
+        "git": {
+          "type": "object",
+          "properties": {
+            "branch": {"type": "string", "minLength": 1, "maxLength": 255},
+            "head": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+            "base": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"}
+          }
+        },
+        "pr": {"type": ["integer", "null"], "minimum": 1}
+      }
+    },
     "seconds": {"type": "integer", "minimum": 1, "maximum": 2147483647},
     "command": {
       "type": "object",
@@ -157,6 +244,7 @@
           }
         },
         "verification": {"$ref": "#/$defs/verification"},
+        "planning": {"$ref": "#/$defs/planning"},
         "dependencies": {
           "type": "array", "maxItems": 64, "uniqueItems": true,
           "items": {"$ref": "#/$defs/id"}
