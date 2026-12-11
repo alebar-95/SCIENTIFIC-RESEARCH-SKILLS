@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RESEARCH-CORE evidence records",
+  "description": "Version 1 canonical view for an L2 evidence mapping. Local fields can be mapped to this view without rewriting source records.",
+  "type": "object",
+  "required": ["schema_version", "records"],
+  "properties": {
+    "schema_version": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "records": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/record"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"},
+    "ids": {"type": "array", "maxItems": 64, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "commit": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "path": {"type": "string", "minLength": 1, "maxLength": 512},
+    "quantity": {
+      "type": "object", "required": ["value", "unit"],
+      "properties": {"value": {"type": "string", "maxLength": 128}, "unit": {"type": "string", "minLength": 1}}
+    },
+    "record": {
+      "type": "object",
+      "required": ["id", "task_id", "claim_id", "claim_type", "local_label", "validity", "verification_state", "review_state"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "task_id": {"$ref": "#/$defs/id"},
+        "claim_id": {"$ref": "#/$defs/id"},
+        "requirement_ids": {"$ref": "#/$defs/ids"},
+        "claim_type": {"enum": ["hypothesis", "assumption", "estimate", "fact_from_source", "theoretical_result", "numerical_result", "measurement"]},
+        "local_label": {"type": "string", "minLength": 1, "maxLength": 128},
+        "validity": {"enum": ["active", "withdrawn", "unknown"]},
+        "verification_state": {"enum": ["verified", "validated", "unverified", "unknown"]},
+        "review_state": {"enum": ["accepted", "pending", "rejected", "unknown"]},
+        "source": {
+          "type": ["object", "null"],
+          "anyOf": [{"required": ["path"]}, {"required": ["reference"]}],
+          "properties": {
+            "path": {"$ref": "#/$defs/path"}, "revision": {"$ref": "#/$defs/commit"},
+            "anchor": {"type": ["string", "null"], "maxLength": 256},
+            "reference": {"type": "string", "maxLength": 256}
+          }
+        },
+        "scope": {
+          "type": ["object", "null"], "required": ["domain", "conditions"],
+          "properties": {"domain": {"type": "object", "minProperties": 1}, "conditions": {"type": "object", "minProperties": 1}}
+        },
+        "quantities": {
+          "type": "array", "maxItems": 64,
+          "items": {"allOf": [
+            {"$ref": "#/$defs/quantity"},
+            {"required": ["id"], "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "uncertainty": {"anyOf": [
+                {"$ref": "#/$defs/quantity"},
+                {"type": "object", "required": ["not_applicable"], "properties": {"not_applicable": {"type": "string", "minLength": 1}}},
+                {"type": "null"}
+              ]}
+            }}
+          ]}
+        },
+        "artifacts": {
+          "type": "array", "maxItems": 64,
+          "items": {
+            "type": "object", "required": ["id", "path", "sha256"],
+            "properties": {
+              "id": {"$ref": "#/$defs/id"}, "path": {"$ref": "#/$defs/path"},
+              "revision": {"$ref": "#/$defs/commit"}, "sha256": {"$ref": "#/$defs/digest"}
+            }
+          }
+        },
+        "run": {
+          "type": ["object", "null"], "required": ["id", "revision", "outcome"],
+          "properties": {
+            "id": {"$ref": "#/$defs/id"}, "revision": {"$ref": "#/$defs/commit"},
+            "execution_sha256": {"anyOf": [{"$ref": "#/$defs/digest"}, {"type": "null"}]},
+            "target": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+            "outcome": {"enum": ["completed", "failed", "aborted", "unknown"]}
+          }
+        },
+        "checks": {
+          "type": "array", "maxItems": 64,
+          "items": {
+            "type": "object", "required": ["id", "outcome"],
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "definition": {"type": ["object", "null"], "minProperties": 1},
+              "outcome": {"enum": ["pass", "fail", "incomplete", "blocked", "skipped", "not_applicable", "unknown"]},
+              "artifact_ids": {"$ref": "#/$defs/ids"}
+            }
+          }
+        },
+        "dependencies": {"$ref": "#/$defs/ids"},
+        "supersedes": {"$ref": "#/$defs/ids"}
+      }
+    }
+  }
+}
