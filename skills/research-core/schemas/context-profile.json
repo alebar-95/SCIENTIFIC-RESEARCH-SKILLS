@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RESEARCH-CORE context profile",
+  "description": "Path and section mappings to canonical records. Paths are Git-relative and checked by the runtime. The runtime validates the selected task and its direct dependencies.",
+  "type": "object",
+  "required": ["schema_version", "project", "tasks"],
+  "properties": {
+    "schema_version": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "project": {"$ref": "#/$defs/id"},
+    "sources": {"$ref": "#/$defs/sources"},
+    "tasks": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/task"}
+    },
+    "budget": {
+      "type": "object",
+      "required": ["unit", "limit"],
+      "properties": {
+        "unit": {"enum": ["bytes", "tokens"]},
+        "limit": {"type": "integer", "minimum": 1}
+      }
+    },
+    "model_policy": {
+      "type": "object",
+      "properties": {
+        "allow_model_id": {"type": "boolean", "default": false},
+        "capability_key": {"enum": ["capability_tier", "model_tier"]}
+      }
+    },
+    "agent": {
+      "type": "object",
+      "properties": {
+        "recommended": {"$ref": "#/$defs/model"},
+        "observed": {"$ref": "#/$defs/model"}
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"},
+    "sources": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "required": ["id", "level", "path"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "level": {"enum": ["L0", "L1", "L2", "L3"]},
+          "path": {"type": "string", "minLength": 1, "maxLength": 512},
+          "anchor": {"type": ["string", "null"], "minLength": 1, "maxLength": 256},
+          "required": {"type": "boolean", "default": false}
+        },
+        "if": {"properties": {"level": {"const": "L3"}}},
+        "then": {"properties": {"required": {"const": false}}}
+      }
+    },
+    "task": {
+      "type": "object",
+      "properties": {
+        "milestone": {"$ref": "#/$defs/id"},
+        "state": {"enum": ["proposed", "approved", "in_progress", "in_review", "closed", "blocked", "unknown"]},
+        "sources": {"$ref": "#/$defs/sources"},
+        "dependencies": {
+          "type": "array", "maxItems": 64, "uniqueItems": true,
+          "items": {"$ref": "#/$defs/id"}
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "capability_tier": {"$ref": "#/$defs/model_value"},
+        "model_tier": {"$ref": "#/$defs/model_value"},
+        "reasoning_effort": {"$ref": "#/$defs/model_value"},
+        "model_id": {"$ref": "#/$defs/model_value"}
+      }
+    },
+    "model_value": {"type": ["string", "null"], "maxLength": 128}
+  }
+}

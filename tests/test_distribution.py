@@ -1,3 +1,5 @@
+from contextlib import redirect_stderr
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -108,12 +110,86 @@ class DistributionTests(unittest.TestCase):
         unmanaged.mkdir()
         (unmanaged / "SKILL.md").write_text("unmanaged", encoding="utf-8")
         self.distribute()
-        extra = self.target / DESTINATIONS[0] / "research-core/notes.md"
+        warnings = StringIO()
+        with redirect_stderr(warnings):
+            self.assertEqual(validate(self.target, self.source), 2)
+        self.assertIn("warning: skill outside the lockfile: .agents/skills/other-skill/SKILL.md", warnings.getvalue())
+
+        extra = self.target / DESTINATIONS[0] / "research-core/scripts/unlocked.txt"
+        extra.parent.mkdir(exist_ok=True)
         extra.write_bytes(b"local")
         with self.assertRaisesRegex(DistributionError, "conflict"):
             self.distribute()
-        self.assertTrue(extra.exists())
-        self.assertTrue((unmanaged / "SKILL.md").exists())
+        with self.assertRaisesRegex(DistributionError, "missing or divergent copy"):
+            validate(self.target, self.source)
+        with self.assertRaisesRegex(DistributionError, "missing or divergent copy"):
+            validate(self.target, self.source, strict_inventory=True)
+        self.assertEqual(extra.read_bytes(), b"local")
+        self.assertEqual((unmanaged / "SKILL.md").read_bytes(), b"unmanaged")
+
+    def test_inventory_validation_distinguishes_central_checkout_and_mirror(self):
+        run_distribution(self.source, dry_run=False, allow_update=True, source=self.source)
+        manifests = [
+            "skills/unlocked/SKILL.md",
+            ".agents/skills/unlocked/SKILL.md",
+            ".claude/skills/unlocked/SKILL.md",
+            "workspace-fixture/.agents/skills/research-core/SKILL.md",
+            "workspace-fixture/.claude/skills/unlocked/SKILL.md",
+        ]
+        for manifest in manifests:
+            path = self.source / manifest
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"# Unlocked fixture")
+        innocent = self.source / "workspace-fixture/docs/SKILL.md"
+        innocent.parent.mkdir()
+        innocent.write_bytes(b"# A document outside discovery roots")
+
+        scripts = self.source / "scripts"
+        scripts.mkdir()
+        for script in ("distribution.py", "validate.py"):
+            shutil.copyfile(ROOT / "scripts" / script, scripts / script)
+        command = [sys.executable, "-B", "scripts/validate.py"]
+        options = dict(cwd=self.source, capture_output=True, text=True)
+        mirror = subprocess.run(command, **options)
+        self.assertEqual(mirror.returncode, 0, mirror.stderr)
+        self.assertIn("Verified 2", mirror.stdout)
+        strict = subprocess.run([*command, "--strict-inventory"], **options)
+        self.assertEqual(strict.returncode, 1, strict.stderr)
+        for marker in ("scripts/rollout.py", ".github/workflows/distribute-skills.yml"):
+            path = self.source / marker
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        central = subprocess.run(command, **options)
+        self.assertEqual(central.returncode, 1, central.stderr)
+        for manifest in manifests:
+            with self.subTest(manifest=manifest):
+                self.assertIn(f"warning: skill outside the lockfile: {manifest}", mirror.stderr)
+                self.assertIn(f"skill outside the lockfile: {manifest}", strict.stderr)
+                self.assertIn(f"skill outside the lockfile: {manifest}", central.stderr)
+                self.assertEqual((self.source / manifest).read_bytes(), b"# Unlocked fixture")
+        self.assertNotIn(innocent.relative_to(self.source).as_posix(), central.stderr)
+
+    def test_inventory_reports_a_linked_discovery_root_without_traversing_it(self):
+        self.distribute()
+        outside = self.target.parent / "outside" / ".agents"
+        manifest = outside / "skills/inaccessible-name/SKILL.md"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_bytes(b"# External fixture")
+        nested = self.target / "workspace-fixture"
+        nested.mkdir()
+        try:
+            os.symlink(outside, nested / ".agents", target_is_directory=True)
+        except OSError as exc:
+            self.skipTest(f"symlinks unavailable: {exc}")
+
+        warnings = StringIO()
+        with redirect_stderr(warnings):
+            self.assertEqual(validate(self.target, self.source), 2)
+        self.assertIn("warning: unsafe skill discovery path: workspace-fixture/.agents", warnings.getvalue())
+        self.assertNotIn("inaccessible-name", warnings.getvalue())
+        with self.assertRaisesRegex(DistributionError, "unsafe skill discovery path"):
+            validate(self.target, self.source, strict_inventory=True)
+        self.assertEqual(manifest.read_bytes(), b"# External fixture")
 
     def test_bad_canonical_hash_blocks_writes(self):
         path = self.source / "skills/research-core/SKILL.md"

@@ -1,10 +1,10 @@
-# RESEARCH-CORE v1.1.0
+# RESEARCH-CORE
 
 Agent Skill proprietaria per la ricerca scientifica e ingegneristica in Codex e Claude Code. La skill guida l'impostazione delle attività, il riuso selettivo delle evidenze, la verifica numerica, la compattazione e la ripresa della ricerca. Le istruzioni interne sono in inglese. [Skill e riferimenti](skills/research-core/SKILL.md)
 
-I progetti di riferimento sono SOL INVICTUS COMPUTE e DIGITAL, LUX-P, LUX-N, LUX-All-in, SOLARIS, MATERIA e MES. Il nucleo è documentale e va usato con i simulatori, i dati e i permessi del singolo progetto.
+I progetti di riferimento sono SOL INVICTUS COMPUTE e DIGITAL, LUX-P, LUX-N, LUX-All-in, SOLARIS, MATERIA e MES. Il nucleo metodologico si usa con i simulatori, i dati e i permessi del singolo progetto.
 
-La proposta v2.0 parte dall’audit della v1.1.0 e richiede una revisione indipendente prima dell’implementazione. [Audit, architettura e checkpoint RC2-01](docs/rc2-01/README.md)
+La versione stabile è la 1.1.0. Il candidato `2.0.0-rc.2` aggiunge il Context Builder in sola lettura. [Audit e architettura](docs/rc2-01/README.md) · [Checkpoint RC2-02](docs/rc2-02.md)
 
 ## Utilizzo dal Web
 
