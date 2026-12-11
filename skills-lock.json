@@ -5,7 +5,7 @@
       "current": {
         "origin": "https://github.com/alebar-95/SCIENTIFIC-RESEARCH-SKILLS",
         "path": "skills/research-core",
-        "commit": "31988a4be8b248920de44921074fc45d2437e3eb",
+        "commit": "ee9dc070ddcf902a4335437aca6127a159e88b28",
         "version": "2.0.0-rc.6",
         "license": "LicenseRef-Proprietary",
         "files": {
@@ -21,7 +21,7 @@
           "references/project-continuity.md": "7485f6f1c75bf44c9524666ce0e02fe3c2667117ae01c5478856f395db69aa98",
           "references/research-verify.md": "6d4c31b93be8f00c415b1bdfe1b178135dbe4bc58ea214d000ffe13272a75f61",
           "references/resource-management.md": "7c0b510ed6f6d047a851e1039babbc75bdb85263075e36550c375aa855e927f6",
-          "references/roadmap-router.md": "fd472ef1f65606e3f0ff44c1d18866419088a883f67b81837f7c88a699e70061",
+          "references/roadmap-router.md": "c74df690f43a487dc6012182e4fa0951f1ef06cf373d2646197040929d48bc6e",
           "references/scientific-audit.md": "c57b32e6b6d3068a60c0db358e4724e44aaee289c2b5c75f4ca086fbea22e525",
           "references/scientific-method.md": "f7034de3fd30f2626689d056aedbc18b5562ed6c72eb05039394897e1907400f",
           "references/simulation-validation.md": "596a3515cdbc96b843e12ca24233f89f47e6bd83b7221f92f80ba5397c217a9f",
@@ -42,7 +42,7 @@
           "scripts/research_verify.py": "6347a321579b3c1148cd3d63007572224ee02c77818f100e5788914a836943c1",
           "scripts/roadmap.py": "86d69c85bc174b50fc7551aaecca4b4bcc106aeed03a514c9d66805caf3a417f",
           "scripts/run_fingerprint.py": "25cbd212db8d234ec04778076b1f317750aaa0d780534f323ebab3a1c625583d",
-          "scripts/task_router.py": "0deb278bcf633a8dc1a46cfbd2ddf581741efd8e8f2df83ab3eb192ea6042901"
+          "scripts/task_router.py": "3907894c4ed92bb30e3fe23a2dd8233ab76b277dd166782da6b85deb8301fb8e"
         }
       },
       "previous": [

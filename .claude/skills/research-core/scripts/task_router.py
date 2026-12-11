@@ -1,6 +1,6 @@
 """Propose a task assignment using the same pinned roadmap and Git state."""
 
-from checkpoint import MAX_ITEMS, matches, path_in_scope, portable_path, project_record, text_value
+from checkpoint import DIGEST, MAX_ITEMS, check_blob, matches, path_in_scope, portable_path, project_record, text_value
 from context_builder import SHA, InvalidProfile, Unavailable, array, identifier, locator_path, mapping, projected_agent
 from roadmap import Roadmap, VERSION, node_ref
 from run_fingerprint import ids
@@ -69,8 +69,10 @@ def responsibility(roadmap, task_id):
     independent = plan.get("independent_review", False)
     if type(independent) is not bool:
         raise InvalidProfile("independent_review must be boolean")
+    changes = recorded_git.get("changes", [])
     return dict(paths=current_scope if current_scope is not None else (stored_scope or []),
                 git=git, pr=pr, checkpoint=source, issues=issues,
+                changes=changes if isinstance(changes, list) else [],
                 independent=independent or checkpoint.get("review_requirement") == "independent")
 
 
@@ -78,7 +80,25 @@ def overlaps(left, right):
     return path_in_scope(portable_path(left), portable_path(right)) or path_in_scope(portable_path(right), portable_path(left))
 
 
-def checkout_issues(revision, coordinates, paths):
+def verified_changes(revision, coordinate, owner):
+    """Producer changes recorded in the checkpoint and committed with their agreed digest."""
+    verified = set()
+    for raw in coordinate["changes"][:MAX_ITEMS]:
+        if not isinstance(raw, dict):
+            continue
+        try:
+            path = locator_path(raw.get("path"))
+        except InvalidProfile:
+            continue
+        digest = raw.get("sha256")
+        if (raw.get("owner") == owner and matches(digest, DIGEST)
+                and any(path_in_scope(path, claim) for claim in coordinate["paths"])
+                and check_blob(revision, path, revision.sha, digest) == "VERIFIED"):
+            verified.add(path)
+    return verified
+
+
+def checkout_issues(revision, coordinates, paths, exempt=()):
     branch, head, base = (coordinates[field] for field in ("branch", "head", "base"))
     if (not text_value(branch) or len(branch) > 255 or branch.startswith("-")
             or any(not char.isprintable() or char.isspace() for char in branch)
@@ -101,8 +121,11 @@ def checkout_issues(revision, coordinates, paths):
                 break
         for offset in range(0, len(paths), 24):
             scope = paths[offset:offset + 24]
-            if revision.git("diff", "--name-only", "-z", "--no-renames", "--no-ext-diff",
-                            "--no-textconv", head, revision.sha, "--", *scope):
+            changed = revision.git("diff", "--name-only", "-z", "--no-renames", "--no-ext-diff",
+                                   "--no-textconv", head, revision.sha, "--", *scope)
+            # As in the Checkpoint Validator, the commit that saves the checkpoint may follow the
+            # recorded HEAD and carry the producer changes verified by their digests.
+            if set(changed.decode("utf-8").split("\0")) - {"", *exempt}:
                 issues.append("A claimed path changed after the recorded task HEAD.")
                 break
         entries = revision.git("ls-files", "-v", "-z").decode("utf-8").split("\0")
@@ -202,7 +225,10 @@ def route(root, sha, profile_path, task_id, milestone=None, *, propose_owner=Non
                     conflicts.append(dict(task_id=peer, owner=row["owner"], path=path))
         if conflicts:
             problems.append("The proposed file scope overlaps an active task.")
-        problems.extend(checkout_issues(roadmap.git, coordinate["git"], coordinate["paths"]))
+        exempt = {roadmap.profile_path, *verified_changes(roadmap.git, coordinate, owner)}
+        if coordinate["checkpoint"] is not None:
+            exempt.add(coordinate["checkpoint"]["path"])
+        problems.extend(checkout_issues(roadmap.git, coordinate["git"], coordinate["paths"], exempt))
 
         recommendation = None
         if classification is not None:

@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-from test_checkpoint_handoff import checkpoint_record, commit, git
+from test_checkpoint_handoff import checkpoint_record, commit, digest, git
 from test_evidence_reuse import RESULT, RESULT_BYTES, fixture_evidence, fixture_request
 
 
@@ -296,6 +296,28 @@ class RoadmapRouterTests(unittest.TestCase):
         self.assertNotIn("SYNTHETIC_PROHIBITED_ID", json.dumps(report))
         self.assertEqual(report["checkpoint"]["path"], "checkpoint.json")
         self.assertEqual(git(self.root, "status", "--porcelain"), b"")
+
+    def test_route_accepts_the_checkpoint_commit_and_verified_producer_changes(self):
+        task = self.profile["tasks"]["T-service"]
+        plan = task["planning"]
+        plan["claimed_paths"] = [SOURCE, "tasks/T-service.json"]
+        # The producer commits its change together with the checkpoint, after the recorded HEAD.
+        self.write(SOURCE, b"producer change\n")
+        stored = checkpoint_record(self.base)
+        stored.update(task_id="T-service", milestone_id="M-component", project="fixture", owner="codex",
+                      claimed_paths=plan["claimed_paths"], git=dict(plan["git"], changes=[{
+                          "path": SOURCE, "owner": "codex", "states": ["unstaged"],
+                          "sha256": digest(b"producer change\n")}]))
+        task["checkpoint"] = {"source_id": "checkpoint"}
+        task["sources"] = [{"id": "checkpoint", "level": "L1", "path": "tasks/T-service.json"}]
+        self.write("tasks/T-service.json", json.dumps(stored).encode())
+        report = self.route(self.publish())
+        self.assertEqual(report["state"], "COMPLETE", report["issues"])
+        # Without the declared producer change, the same scoped change still blocks the assignment.
+        stored["git"]["changes"] = []
+        self.write("tasks/T-service.json", json.dumps(stored).encode())
+        report = self.route(self.publish(), exit_code=2)
+        self.assertIn("A claimed path changed after the recorded task HEAD.", report["issues"])
 
     def test_scope_review_and_advanced_branch_block_assignment(self):
         task = self.profile["tasks"]["T-service"]
