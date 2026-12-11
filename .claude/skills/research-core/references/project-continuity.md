@@ -10,8 +10,8 @@ Use the existing project checkpoint and task conventions, including ownership an
 | Intent | Objective, scope, constraints, acceptance gates with units |
 | Decisions | Capability tier, reasoning effort, skills, assumptions and rationale. Follow project policy on model identifiers. |
 | Reproduction | Relative artifact paths, SHA-256, command, code/input revisions, solver settings and environment |
-| Evidence | Claim type, value and uncertainty, source or artifact, observed vs. inferred, reuse status |
+| Evidence | Claim type, documented verification or validation, criterion outcome, local label, value and uncertainty, source or artifact, observed or inferred, origin if reused |
 | State | Pass, fail, pending or blocked for each gate, stale evidence, failed attempts, owner and next action |
 | Working tree | Branch, base commit, PR, staged, unstaged and relevant untracked paths, owners and approved durable location |
 
-A reuse fingerprint covers the relevant code and data, physics setup, solver options, seed where applicable, and environment that affects the result. Compare it against the new scope and criteria. A relevant change triggers focused revalidation. Append or supersede with traceable dating rather than overwriting history, and keep large artifacts outside the checkpoint. Record metrics only if observable. Link the handoff when needed.
+A reuse fingerprint covers the relevant code and data, physics setup, solver options, seed where applicable, and environment that affects the result. Compare it against the new scope and criteria. A relevant change triggers focused revalidation. Run each fresh check or independent reproduction required by the current gate even if the fingerprint matches. Preserve dated history through append or supersession and keep large artifacts outside the checkpoint. Record metrics only if observable. Link the handoff when needed.

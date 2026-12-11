@@ -5,7 +5,7 @@ Write a short handoff in the authorized project store and link it from the check
 - Project, task ID, authoring host, date, branch or revision, and goal.
 - Scope, authorization boundaries, acceptance criteria and current verdict.
 - Capability tier, reasoning effort and selected skills as observed, with model identifiers only if project policy allows; receiver checks its own availability.
-- Evidence paths and digests, claim types, exact commands with redacted parameters, environment and required approvals.
+- Evidence paths and digests, claim types, documented verification or validation and criterion outcomes, exact commands with redacted parameters, environment and required approvals.
 - Decisions, failed attempts, stale artifacts, pending uncertainty, and the next smallest reproducible action.
 - Ownership and file boundaries if work is concurrent.
 
