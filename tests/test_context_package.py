@@ -18,10 +18,12 @@ from validate import validate
 from test_checkpoint_handoff import ARTIFACT, ARTIFACT_BYTES, checkpoint_record
 from test_evidence_reuse import CODE, CODE_BYTES, INPUT, INPUT_BYTES, RESULT, RESULT_BYTES
 from test_evidence_reuse import fixture_evidence, fixture_profile, fixture_request
+from test_research_verify import SCRIPT as VERIFY_SCRIPT, SCRIPT_BYTES as VERIFY_SCRIPT_BYTES
+from test_research_verify import check as verify_check, command as verify_command
 
 PUBLISHED = "7814b38d104f9025868e05490a70ed1fdb4ca436"
 PUBLISHED_REF = "refs/tags/research-core-v1.1.0^{commit}"
-RC2_03 = "ade7817b38eafe1a88ae22c48702c86cfdf1edce"
+RC2_04 = "1f8daf3ebe0d342a8223c4cdf1db5f4d387438be"
 ENTRY_POINT = "scripts/research_core.py"
 
 
@@ -48,7 +50,7 @@ class ContextPackageTests(unittest.TestCase):
             git(seed, "init", "--quiet", "-b", "main")
             git(seed, "config", "core.autocrlf", "false")
             for path, data in ((ARTIFACT, ARTIFACT_BYTES), (CODE, CODE_BYTES),
-                               (INPUT, INPUT_BYTES), (RESULT, RESULT_BYTES)):
+                               (INPUT, INPUT_BYTES), (RESULT, RESULT_BYTES), (VERIFY_SCRIPT, VERIFY_SCRIPT_BYTES)):
                 artifact = seed / path
                 artifact.parent.mkdir(parents=True, exist_ok=True)
                 artifact.write_bytes(data)
@@ -58,6 +60,8 @@ class ContextPackageTests(unittest.TestCase):
             profile = fixture_profile()
             record["project"] = profile["project"]
             task = profile["tasks"]["T1"]
+            profile["commands"] = {"pass": verify_command()}
+            task["verification"] = {"budget_seconds": 30, "checks": [verify_check()]}
             task["checkpoint"] = {"source_id": "state"}
             task["sources"].append({"id": "state", "level": "L1", "path": "CURRENT_STATE.md",
                                     "anchor": "T1", "required": True})
@@ -87,7 +91,7 @@ class ContextPackageTests(unittest.TestCase):
 
             paths = tuple(path.as_posix() for path in DESTINATIONS)
             reports = []
-            for base, layouts in ((PUBLISHED, ("host-only", "mirror")), (RC2_03, ("prior-candidate",))):
+            for base, layouts in ((PUBLISHED, ("host-only", "mirror")), (RC2_04, ("prior-candidate",))):
                 archived = git(ROOT, "archive", "--format=zip", base, "--", *paths, "skills", *TOOLKIT, raw=True)
                 with ZipFile(BytesIO(archived)) as baseline:
                     for name in layouts:
@@ -145,11 +149,12 @@ class ContextPackageTests(unittest.TestCase):
         reports = []
         installed = [target / destination / "research-core" / ENTRY_POINT for destination in DESTINATIONS]
         schemas = (("context-profile.json", ("context",)),
+                   ("context-profile.json", ("verify",)),
                    ("checkpoint-record.json", ("checkpoint",)),
                    ("handoff-manifest.json", ("handoff", "build")),
                    ("evidence-records.json", ("evidence",)),
                    ("run-request.json", ("fingerprint",)))
-        for entry, receiving_entry in zip(installed, reversed(installed)):
+        for host, (entry, receiving_entry) in enumerate(zip(installed, reversed(installed)), start=1):
             for schema, command in schemas:
                 self.assertEqual(
                     self.python(external, entry, *command, "--schema", isolated=True).replace(b"\r\n", b"\n"),
@@ -181,6 +186,13 @@ class ContextPackageTests(unittest.TestCase):
             self.assertEqual(fingerprint["execution_sha256"], record["run"]["execution_sha256"])
             self.assertEqual(eligibility["decision"], "REUSE")
             self.assertEqual(eligibility["original_run"], record["run"])
+            report_dir = external / f"{target.name}-verify-{host}"
+            verification = json.loads(self.python(external, receiving_entry, "verify", *args,
+                                                  "--report-dir", str(report_dir), isolated=True))
+            self.assertEqual((verification["state"], verification["revision"]), ("PASS", revision))
+            manifest = json.loads((report_dir / verification["manifest"]["path"]).read_bytes())
+            self.assertEqual(manifest["checks"][0]["evidence_origin"], "executed_now")
+            self.assertIsNone(manifest["stage_gate_decision"])
 
         self.assertFalse(list(target.rglob("__pycache__")))
         self.assertEqual(git(target, "status", "--porcelain"), "")

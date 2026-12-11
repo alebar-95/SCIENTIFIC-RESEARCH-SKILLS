@@ -389,6 +389,6 @@ def reuse(root, sha, profile_path, task_id, milestone=None, *, evidence_id, no_c
         verify_checkout(sources)
         return dict(report, state="COMPLETE", decision="REUSE", evidence_origin="reused", original_run=run,
                     record=record["record"], artifacts=record["artifacts"], scope_sha256=scope,
-                    criterion_ids=sorted(criteria))
+                    criterion_ids=sorted(criteria), requirement_ids=sorted(requirements))
     except Unavailable as exc:
         return refusal(report, "unverified", str(exc))

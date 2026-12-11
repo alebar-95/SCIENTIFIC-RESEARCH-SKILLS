@@ -1,5 +1,9 @@
 name: Validate skill distribution
-on: [push, pull_request]
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,23 +16,40 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.10", "3.12"]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: ${{ matrix.python }}
-      - run: python -B scripts/validate.py --strict-inventory
-      - name: Run unit and integration tests
+      - name: Run Research Verify
         shell: bash
+        env:
+          BASE_REVISION: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: |
-          set -o pipefail
-          if ! python -B -m unittest discover -s tests -v 2>&1 | tee "$RUNNER_TEMP/skill-tests.log"; then
-            while IFS= read -r line; do
-              if [[ "$line" == ERROR:* || "$line" == FAIL:* ]]; then
-                printf '::error::%s\n' "$line"
-              fi
-            done < "$RUNNER_TEMP/skill-tests.log"
-            exit 1
+          task=ci-full
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            task=$(python -B scripts/verify_ci.py --base "$BASE_REVISION" --revision "$GITHUB_SHA")
           fi
+          report="$RUNNER_TEMP/research-verify"
+          status=0
+          python -I -B .agents/skills/research-core/scripts/research_core.py verify \
+            --project-root . --profile .github/research-context.json --revision "$GITHUB_SHA" \
+            --task "$task" --report-dir "$report" --save-logs || status=$?
+          if [[ -f "$report/manifest.json" ]]; then
+            cat "$report/manifest.json"
+          fi
+          if [[ "$status" != 0 ]]; then
+            marker=$(python -c 'from uuid import uuid4; print(uuid4().hex)')
+            printf '::stop-commands::%s\n' "$marker"
+            for log in "$report"/check-*.log; do
+              if [[ -f "$log" ]]; then
+                cat "$log"
+              fi
+            done
+            printf '\n::%s::\n' "$marker"
+          fi
+          exit "$status"
