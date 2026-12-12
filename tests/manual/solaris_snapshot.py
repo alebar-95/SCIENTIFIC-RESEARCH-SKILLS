@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -23,6 +24,8 @@ SOURCES = (
     "04_ROADMAP.md", "docs/tasks/S001-T02.md", "status.json",
     "CORE/data/prepare_spectra.py", "CORE/data/spectra.json", "CORE/tests/test_spectral_inputs.py",
 )
+PASSED = re.compile(r"(?m)^(test_\w+) \(.+\) \.\.\. ok\r?$")
+RAN = re.compile(r"(?m)^Ran ([0-9]+) tests? in ")
 
 
 def run(*argv, cwd=ROOT, timeout=60):
@@ -82,6 +85,34 @@ def fetch_sources(snapshot):
     return sources, compare_managed_tree(tree)
 
 
+def observations(context, report, report_dir):
+    manifest = json.loads((report_dir / report["manifest"]["path"]).read_bytes())
+    (check,) = manifest["checks"]
+    record = check["log"]
+    log = (report_dir / record["path"]).read_bytes()
+    if record["truncated"] or hashlib.sha256(log).hexdigest() != record["sha256"]:
+        raise RuntimeError("the saved check log is incomplete or differs from its manifest")
+    text = log.decode("utf-8")
+    passed = sorted(PASSED.findall(text))
+    ran = RAN.findall(text)
+    if not passed or ran != [str(len(passed))]:
+        raise RuntimeError("the check log does not list every executed test as passed")
+    return {
+        "observed_context": {
+            "sources": sorted(section["id"] for section in context["sections"] if section["status"] == "SELECTED"),
+            "size_bytes": context["size_bytes"],
+            "budget_bytes": context["budget"]["limit"],
+            "budget_status": context["budget_status"],
+        },
+        "observed_verify": {
+            "check_id": check["id"], "tool_version": check["tool_version"],
+            "evidence_origin": check["evidence_origin"], "exit_code": check["exit_code"],
+            "stage_gate_decision": manifest["stage_gate_decision"],
+            "test_cases_passed": passed, "unittest_log_sha256": record["sha256"],
+        },
+    }
+
+
 def replay(output):
     candidate = next(skill.current for skill in load_lock(ROOT) if skill.name == "research-core")
     if (candidate.version, candidate.commit) != ("2.0.0-rc.7", CANDIDATE):
@@ -104,7 +135,8 @@ def replay(output):
     args = ("--project-root", str(snapshot), "--revision", revision, "--task", "S001-T02")
     context = run(sys.executable, "-I", "-B", str(script), "context", *args, cwd=output)
     (output / "context.json").write_bytes(context)
-    if json.loads(context)["state"] != "COMPLETE":
+    context = json.loads(context)
+    if context["state"] != "COMPLETE":
         raise RuntimeError("selective context is incomplete")
     verify = run(sys.executable, "-I", "-B", str(script), "verify", *args, "--no-cache",
                  "--report-dir", str(output / "verify"), "--save-logs", cwd=output, timeout=90)
@@ -117,6 +149,7 @@ def replay(output):
         "sources": sources, "managed_baseline": baseline,
         "candidate_commit": CANDIDATE, "launcher_python": sys.version.split()[0],
         "context_state": "COMPLETE", "verify_state": report["state"],
+        **observations(context, report, output / "verify"),
     }
     (output / "receipt.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary

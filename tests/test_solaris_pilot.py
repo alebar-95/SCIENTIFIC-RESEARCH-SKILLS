@@ -1,6 +1,7 @@
 """Rehearse the SOLARIS pilot in disposable Git repositories."""
 
 import hashlib
+import importlib.util
 import json
 from io import BytesIO
 from pathlib import Path
@@ -19,6 +20,10 @@ from mirror import apply_mirror, plan_mirror, verify_mirror_index
 from rollout import verify_git_payload
 from validate import validate
 
+
+SNAPSHOT = importlib.util.spec_from_file_location("solaris_snapshot", ROOT / "tests/manual/solaris_snapshot.py")
+solaris_snapshot = importlib.util.module_from_spec(SNAPSHOT)
+SNAPSHOT.loader.exec_module(solaris_snapshot)
 
 TASK = "S001-T02"
 TASK_CARD = f"docs/tasks/{TASK}.md"
@@ -78,10 +83,14 @@ class SolarisPilotTests(unittest.TestCase):
         self.assertEqual(validate(project, source=project), 2)
         first, second = [project / dest / "research-core" / "SKILL.md" for dest in DESTINATIONS]
         original_first, original_second = first.read_bytes(), second.read_bytes()
-        second.write_bytes(original_second + b"\nLocal edit to the managed file.\n")
-        with self.assertRaisesRegex(DistributionError, "conflict"):
-            run_distribution(project, source=ROOT, dry_run=True, allow_update=True)
-        self.assertEqual(first.read_bytes(), original_first)
+        edited = original_second + b"\nLocal edit to the managed file.\n"
+        second.write_bytes(edited)
+        for dry_run in (True, False):
+            with self.assertRaisesRegex(DistributionError, "conflict"):
+                run_distribution(project, source=ROOT, dry_run=dry_run, allow_update=True)
+        self.assertEqual((first.read_bytes(), second.read_bytes()), (original_first, edited))
+        self.assertEqual(git(project, "status", "--porcelain", "--untracked-files=all"),
+                         f"M {second.relative_to(project).as_posix()}")
         second.write_bytes(original_second)
         candidate = git(ROOT, "rev-parse", "HEAD")
         _, mirror = plan_mirror(git_with_published_ref, ROOT, project, candidate)
@@ -139,10 +148,21 @@ class SolarisPilotTests(unittest.TestCase):
             context = json.loads(self.cli(project, ".claude", revision, "context"))
             self.assertEqual(context["state"], "COMPLETE")
             output = temp / "verify"
-            proof = json.loads(self.cli(project, ".claude", revision, "verify", "--report-dir", str(output)))
+            proof = json.loads(self.cli(project, ".claude", revision, "verify", "--report-dir", str(output),
+                                        "--save-logs"))
             manifest = json.loads((output / proof["manifest"]["path"]).read_bytes())
             self.assertEqual((proof["state"], manifest["checks"][0]["evidence_origin"]), ("PASS", "executed_now"))
             self.assertIsNone(manifest["stage_gate_decision"])
+            observed = solaris_snapshot.observations(context, proof, output)
+            self.assertEqual(observed["observed_context"]["sources"], ["pilot-checkpoint", "roadmap", "status", "task-card"])
+            self.assertEqual(observed["observed_verify"]["test_cases_passed"],
+                             ["test_candidate_receives_the_synthetic_manifest"])
+            self.assertEqual((observed["observed_verify"]["exit_code"], observed["observed_verify"]["evidence_origin"]),
+                             (0, "executed_now"))
+            log = output / manifest["checks"][0]["log"]["path"]
+            log.write_bytes(log.read_bytes().replace(b" ... ok", b" ... skipped 'offline'"))
+            with self.assertRaisesRegex(RuntimeError, "check log"):
+                solaris_snapshot.observations(context, proof, output)
             handoff = self.cli(project, ".claude", revision, "handoff", "build", "--sender", "claude",
                                "--recipient", "codex", "--format", "markdown")
             receiver = temp / "receiver"
