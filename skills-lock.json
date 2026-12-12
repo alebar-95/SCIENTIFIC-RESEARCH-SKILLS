@@ -5,7 +5,7 @@
       "current": {
         "origin": "https://github.com/alebar-95/SCIENTIFIC-RESEARCH-SKILLS",
         "path": "skills/research-core",
-        "commit": "9a052efc1a774e948b327daaac60b8d78fbf06ec",
+        "commit": "f6746073db9915d09858dc7b2fa5e37406dbcc5b",
         "version": "2.0.0-rc.7",
         "license": "LicenseRef-Proprietary",
         "files": {
@@ -27,7 +27,7 @@
           "references/simulation-validation.md": "596a3515cdbc96b843e12ca24233f89f47e6bd83b7221f92f80ba5397c217a9f",
           "references/skill-routing.md": "4cd5c79ffdb347f6c047f3abef05a60fa201ccfdcac820a97d8e418e4118636d",
           "references/source-validation.md": "d4f701b5d9cee0ba5846c5a187f443b77c511635ccc7ef232a8f59c9f5e3f1ad",
-          "references/usage-benchmark.md": "774c203359b2ef2b1fc5a49517655ce2bcaf5c146432e9bf1f385a0e5d880f85",
+          "references/usage-benchmark.md": "2536bcf37364372aaa4273d32acc1fe9bff18e0b0968d2861783b71b5ea89816",
           "schemas/benchmark-protocol.json": "6463e2718c99d88601d4cb7f15d9108c25d4a4270dafd66cc6a74920a42f74f8",
           "schemas/checkpoint-record.json": "36c16d66193ae71df81835c3874b9e3761244d0fa663ca203c221bcc7fe38666",
           "schemas/context-profile.json": "c3e4c8b75876ba1a09756be7a99874f86a2eaf24aedaa5317810ef09cb5689a0",
@@ -37,7 +37,7 @@
           "schemas/run-request.json": "8e8809d202e214a12befdaaabe4309386e33bf6d5420903ef1087bb9bf21427b",
           "schemas/usage-trace.json": "1e0949a0745b425bc79f7b3af9e71b119a5a32aa0a621f999802458b0d202838",
           "schemas/verification-manifest.json": "b4141d5ebac7c58ccdf58737427109d64fa29844076c82d4d7eca76a8063e495",
-          "scripts/benchmark.py": "9bc1c82ec3968e64e49bcc1d711a043f839dbb6abd49b4ab0a8d50e99ab4671e",
+          "scripts/benchmark.py": "fb61016d7b90a6bfee2605379e6deac7e2d3a6f18f77d787c2d87a7bcd141279",
           "scripts/checkpoint.py": "96ccefc466e2534d5acde175ee55daf3648b8ae370e7b6bf4439b9bee81a2a21",
           "scripts/context_builder.py": "613be7dcf7509f19fc8e97e7fc8bdba544e34ce2316fc90fcd657091bb8f9365",
           "scripts/evidence.py": "da0e0322819a1f2987753a5b80b281d0bc7a896d7532313e96e58aa4b94195a7",

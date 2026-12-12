@@ -286,6 +286,29 @@ class UsageBenchmarkTests(unittest.TestCase):
         self.assertEqual(set(row["pair_issues"]), {"configuration_unconfirmed", "protocol_not_frozen"})
         self.assertFalse(row["quality_comparable"])
 
+    def test_frozen_protocol_can_share_a_document_with_the_traces(self):
+        def document(plan, runs):
+            return (f"# Benchmark\n\n## Protocol\n\n```json research-benchmark\n{json.dumps(plan)}\n```\n\n"
+                    f"## Runs\n\n```json research-usage\n"
+                    f"{json.dumps({'schema_version': '1.0', 'runs': runs})}\n```\n").encode()
+
+        self.profile["sources"] = [{"id": "usage", "level": "L2", "path": "BENCH.md", "anchor": "Runs"},
+                                   {"id": "protocol", "level": "L2", "path": "BENCH.md", "anchor": "Protocol"}]
+        spec = fixture_spec()
+        plan = fixture_protocol(spec)
+        self.write("BENCH.md", document(plan, []))
+        frozen = self.publish()
+        runs = self.arm_runs([spec], frozen)
+        # Recording the traces changes the document but not the frozen protocol record.
+        self.write("BENCH.md", document(plan, runs))
+        row = json.loads(self.call(self.publish(), "benchmark"))["cohorts"][0]["pairs"][0]
+        self.assertEqual(row["pair_issues"], [])
+        self.assertTrue(row["quality_comparable"])
+        plan["case_weights"][spec["case_id"]] = "2"
+        self.write("BENCH.md", document(plan, runs))
+        row = json.loads(self.call(self.publish(), "benchmark"))["cohorts"][0]["pairs"][0]
+        self.assertEqual(row["pair_issues"], ["protocol_not_frozen"])
+
     def test_confirmatory_parity_stays_on_hold_and_bootstrap_preserves_clusters(self):
         specs = [
             fixture_spec(f"P{index}", task_id=task, case_id=case) for index, (task, case) in enumerate(
