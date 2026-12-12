@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "project": "research-core",
+  "tasks": {
+    "RC2-09": {
+      "milestone": "RC2-09",
+      "owner": "codex",
+      "sources": [
+        {
+          "id": "release-checkpoint",
+          "path": "docs/rc2-09/handoff-checkpoint.json",
+          "anchor": "/checkpoint",
+          "level": "L1",
+          "required": true
+        }
+      ],
+      "checkpoint": {
+        "source_id": "release-checkpoint"
+      }
+    }
+  }
+}
