@@ -5,6 +5,6 @@
     {"repository": "alebar-95/MATERIA", "enabled": false},
     {"repository": "alebar-95/SOL-INVICTUS", "enabled": false},
     {"repository": "alebar-95/SOL-INVICTUS-DASHBOARD", "enabled": false},
-    {"repository": "alebar-95/SOLARIS", "enabled": false}
+    {"repository": "alebar-95/SOLARIS", "enabled": true}
   ]
 }
