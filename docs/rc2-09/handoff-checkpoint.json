@@ -19,7 +19,8 @@
       "README.md",
       "docs/rc2-09.md",
       "docs/rc2-09/handoff-profile.json",
-      "tests/test_rollout.py"
+      "tests/test_rollout.py",
+      "scripts/rollout.py"
     ],
     "git": {
       "head": "90109403a39645b5859bc67cf93311ec55e9a159",
@@ -40,7 +41,7 @@
           "states": [
             "staged"
           ],
-          "sha256": "e961e61ebb93cc205e127903c6d5525510ed8852d494d7a5e254b1958ab88c88"
+          "sha256": "0cf484d0ff02a797d314c4936d4b333dea56bce689d2bab9cd1c483f9bbe3c76"
         },
         {
           "path": "docs/rc2-09/handoff-profile.json",
@@ -57,6 +58,14 @@
             "staged"
           ],
           "sha256": "e680315776ad1b7b1ea2d54730ead9d34cea94bc60167bfdecec7f37bb420ee2"
+        },
+        {
+          "path": "scripts/rollout.py",
+          "owner": "codex",
+          "states": [
+            "staged"
+          ],
+          "sha256": "fa67dcba53b6c413875034e28948310815fab6f1c3abcf160fdcfa4f716310b3"
         }
       ]
     },
@@ -64,12 +73,17 @@
       {
         "id": "release-preflight-report",
         "path": "docs/rc2-09.md",
-        "sha256": "e961e61ebb93cc205e127903c6d5525510ed8852d494d7a5e254b1958ab88c88"
+        "sha256": "0cf484d0ff02a797d314c4936d4b333dea56bce689d2bab9cd1c483f9bbe3c76"
       },
       {
         "id": "release-rehearsal-test",
         "path": "tests/test_rollout.py",
         "sha256": "e680315776ad1b7b1ea2d54730ead9d34cea94bc60167bfdecec7f37bb420ee2"
+      },
+      {
+        "id": "rollout-preflight-tool",
+        "path": "scripts/rollout.py",
+        "sha256": "fa67dcba53b6c413875034e28948310815fab6f1c3abcf160fdcfa4f716310b3"
       }
     ],
     "gates": [
@@ -110,6 +124,10 @@
       {
         "id": "controlled-promote-deliver",
         "outcome": "PASS, zero e un target, would-open, opened, already-open e schema da entrambe le copie"
+      },
+      {
+        "id": "prepare-temp-directory-alias",
+        "outcome": "FAIL prima della correzione, PASS per la fixture e per prepare della 1.1.0 dopo la risoluzione del percorso"
       }
     ],
     "decisions": [
@@ -118,7 +136,9 @@
     "assumptions": [
       "Prima di ogni azione operativa il responsabile riconferma revisione, registro e autorizzazione."
     ],
-    "errors": [],
+    "errors": [
+      "La prima CI macOS rifiutava il percorso della directory temporanea attraverso /var. Riprodotto su Linux con una directory temporanea dietro un link."
+    ],
     "counterexamples": [
       "Lo SHA evento discordante e il target disabilitato bloccano nella fixture."
     ],

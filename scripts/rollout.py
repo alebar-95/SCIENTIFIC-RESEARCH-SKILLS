@@ -110,7 +110,7 @@ def prepare(tag, selected, expected_commit):
     git(ROOT, "merge-base", "--is-ancestor", commit, "HEAD")
 
     with tempfile.TemporaryDirectory() as directory:
-        temporary = Path(directory)
+        temporary = Path(directory).resolve()
         source = temporary / "release"
         git(ROOT, "clone", "--quiet", "--shared", "--no-checkout", ".", str(source))
         git(source, "checkout", "--quiet", "--detach", commit)
