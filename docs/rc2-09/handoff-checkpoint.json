@@ -1,0 +1,152 @@
+{
+  "checkpoint": {
+    "schema_version": "1.0",
+    "project": "research-core",
+    "task_id": "RC2-09",
+    "milestone_id": "RC2-09",
+    "requirement_ids": [
+      "V02",
+      "V09",
+      "V15"
+    ],
+    "objective": "Verificare il preflight e fissare le decisioni per un rilascio a coorte isolata.",
+    "scope": "Baseline centrale RC2-08, metadati GitHub in lettura e prova di promozione e consegna su Git locale.",
+    "environment": "Linux, Python 3.12.14, Git 2.56.1, runtime 2.0.0-rc.7 dal lock centrale.",
+    "owner": "codex",
+    "review_state": "pending",
+    "review_requirement": "independent",
+    "claimed_paths": [
+      "README.md",
+      "docs/rc2-09.md",
+      "docs/rc2-09/handoff-profile.json",
+      "tests/test_rollout.py",
+      "scripts/rollout.py"
+    ],
+    "git": {
+      "head": "90109403a39645b5859bc67cf93311ec55e9a159",
+      "base": "90109403a39645b5859bc67cf93311ec55e9a159",
+      "branch": "codex/rc2-09-release-preflight",
+      "changes": [
+        {
+          "path": "README.md",
+          "owner": "codex",
+          "states": [
+            "staged"
+          ],
+          "sha256": "eef6e3e3510b6a1958095446d9b708eb0d8b61df7d1e65a9edc9f3b018e5e9f1"
+        },
+        {
+          "path": "docs/rc2-09.md",
+          "owner": "codex",
+          "states": [
+            "staged"
+          ],
+          "sha256": "0cf484d0ff02a797d314c4936d4b333dea56bce689d2bab9cd1c483f9bbe3c76"
+        },
+        {
+          "path": "docs/rc2-09/handoff-profile.json",
+          "owner": "codex",
+          "states": [
+            "staged"
+          ],
+          "sha256": "ed4e2d5cbf5751f4e2d3e15708f99100575e5512950a6e8145040526093fe2e1"
+        },
+        {
+          "path": "tests/test_rollout.py",
+          "owner": "codex",
+          "states": [
+            "staged"
+          ],
+          "sha256": "e680315776ad1b7b1ea2d54730ead9d34cea94bc60167bfdecec7f37bb420ee2"
+        },
+        {
+          "path": "scripts/rollout.py",
+          "owner": "codex",
+          "states": [
+            "staged"
+          ],
+          "sha256": "fa67dcba53b6c413875034e28948310815fab6f1c3abcf160fdcfa4f716310b3"
+        }
+      ]
+    },
+    "artifacts": [
+      {
+        "id": "release-preflight-report",
+        "path": "docs/rc2-09.md",
+        "sha256": "0cf484d0ff02a797d314c4936d4b333dea56bce689d2bab9cd1c483f9bbe3c76"
+      },
+      {
+        "id": "release-rehearsal-test",
+        "path": "tests/test_rollout.py",
+        "sha256": "e680315776ad1b7b1ea2d54730ead9d34cea94bc60167bfdecec7f37bb420ee2"
+      },
+      {
+        "id": "rollout-preflight-tool",
+        "path": "scripts/rollout.py",
+        "sha256": "fa67dcba53b6c413875034e28948310815fab6f1c3abcf160fdcfa4f716310b3"
+      }
+    ],
+    "gates": [
+      {
+        "id": "RC2-09-release",
+        "criterion": "Riconciliazione del registro e autorizzazione esplicita sullo SHA della release.",
+        "outcome": "HOLD"
+      },
+      {
+        "id": "RC2-09-pilot",
+        "criterion": "Conferma locale SOLARIS, coorte nominata, dry-run e approvazione della scrittura.",
+        "outcome": "HOLD"
+      }
+    ],
+    "claims": [
+      {
+        "id": "enabled-targets",
+        "claim_type": "fact_from_source",
+        "verification_state": "cinque target selezionati da prepare",
+        "criterion_outcome": "coorte da riconciliare"
+      },
+      {
+        "id": "release-rehearsal",
+        "claim_type": "measurement",
+        "verification_state": "prova Git locale superata",
+        "criterion_outcome": "sequenza verificata in fixture"
+      }
+    ],
+    "tests": [
+      {
+        "id": "candidate-provenance",
+        "outcome": "PASS, fonte, storia, MIT, due copie e quattro unchanged alla baseline"
+      },
+      {
+        "id": "official-published-prepare",
+        "outcome": "PASS, 1.1.0 pubblicata, autorizzazione tecnica della fonte, cinque target"
+      },
+      {
+        "id": "controlled-promote-deliver",
+        "outcome": "PASS, zero e un target, would-open, opened, already-open e schema da entrambe le copie"
+      },
+      {
+        "id": "prepare-temp-directory-alias",
+        "outcome": "FAIL prima della correzione, PASS per la fixture e per prepare della 1.1.0 dopo la risoluzione del percorso"
+      }
+    ],
+    "decisions": [
+      "Proporre la versione stabile 2.0.0 e separare l’isolamento del registro dalla promozione e dal dispatch."
+    ],
+    "assumptions": [
+      "Prima di ogni azione operativa il responsabile riconferma revisione, registro e autorizzazione."
+    ],
+    "errors": [
+      "La prima CI macOS rifiutava il percorso della directory temporanea attraverso /var. Riprodotto su Linux con una directory temporanea dietro un link."
+    ],
+    "counterexamples": [
+      "Lo SHA evento discordante e il target disabilitato bloccano nella fixture."
+    ],
+    "approvals": [],
+    "blockers": [],
+    "commands": [
+      "python -B -m unittest discover -s tests -p test_rollout.py -k release_rehearsal -v"
+    ],
+    "next_action": "Verificare il manifest dal checkout Claude sullo SHA consegnato, rieseguire la fixture RC2-09 e rivedere le condizioni del rilascio."
+  }
+}

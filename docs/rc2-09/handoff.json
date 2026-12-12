@@ -1,0 +1,115 @@
+{
+  "artifacts": [
+    {
+      "id": "release-preflight-report",
+      "path": "docs/rc2-09.md",
+      "required": true,
+      "revision": "949251f63201df0d3e23955e1fb5abb5680ba936",
+      "sha256": "0cf484d0ff02a797d314c4936d4b333dea56bce689d2bab9cd1c483f9bbe3c76",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "release-rehearsal-test",
+      "path": "tests/test_rollout.py",
+      "required": true,
+      "revision": "949251f63201df0d3e23955e1fb5abb5680ba936",
+      "sha256": "e680315776ad1b7b1ea2d54730ead9d34cea94bc60167bfdecec7f37bb420ee2",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "rollout-preflight-tool",
+      "path": "scripts/rollout.py",
+      "required": true,
+      "revision": "949251f63201df0d3e23955e1fb5abb5680ba936",
+      "sha256": "fa67dcba53b6c413875034e28948310815fab6f1c3abcf160fdcfa4f716310b3",
+      "status": "VERIFIED"
+    }
+  ],
+  "checkpoint": {
+    "anchor": "/checkpoint",
+    "path": "docs/rc2-09/handoff-checkpoint.json",
+    "revision": "949251f63201df0d3e23955e1fb5abb5680ba936",
+    "sha256": "e79a9651d8e7e0da930d5c68a993a2fae10e9c4af07ec0c94bd2083970aa6353"
+  },
+  "gate_ids": [
+    "RC2-09-pilot",
+    "RC2-09-release"
+  ],
+  "kind": "research-handoff",
+  "milestone_id": "RC2-09",
+  "next_action": {
+    "pointer": "/next_action",
+    "source": "checkpoint"
+  },
+  "producer_changes": [
+    {
+      "owner": "codex",
+      "path": "README.md",
+      "required": true,
+      "sha256": "eef6e3e3510b6a1958095446d9b708eb0d8b61df7d1e65a9edc9f3b018e5e9f1",
+      "states": [
+        "staged"
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "owner": "codex",
+      "path": "docs/rc2-09.md",
+      "required": true,
+      "sha256": "0cf484d0ff02a797d314c4936d4b333dea56bce689d2bab9cd1c483f9bbe3c76",
+      "states": [
+        "staged"
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "owner": "codex",
+      "path": "docs/rc2-09/handoff-profile.json",
+      "required": true,
+      "sha256": "ed4e2d5cbf5751f4e2d3e15708f99100575e5512950a6e8145040526093fe2e1",
+      "states": [
+        "staged"
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "owner": "codex",
+      "path": "scripts/rollout.py",
+      "required": true,
+      "sha256": "fa67dcba53b6c413875034e28948310815fab6f1c3abcf160fdcfa4f716310b3",
+      "states": [
+        "staged"
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "owner": "codex",
+      "path": "tests/test_rollout.py",
+      "required": true,
+      "sha256": "e680315776ad1b7b1ea2d54730ead9d34cea94bc60167bfdecec7f37bb420ee2",
+      "states": [
+        "staged"
+      ],
+      "status": "VERIFIED"
+    }
+  ],
+  "profile": {
+    "path": "docs/rc2-09/handoff-profile.json",
+    "sha256": "ed4e2d5cbf5751f4e2d3e15708f99100575e5512950a6e8145040526093fe2e1"
+  },
+  "project": "research-core",
+  "recipient": "claude",
+  "recipient_access": "UNVERIFIED",
+  "requirement_ids": [
+    "V02",
+    "V09",
+    "V15"
+  ],
+  "review_requirement": "independent",
+  "review_state": "pending",
+  "revision": "949251f63201df0d3e23955e1fb5abb5680ba936",
+  "schema_version": "1.0",
+  "sender": "codex",
+  "state": "COMPLETE",
+  "task_id": "RC2-09"
+}
