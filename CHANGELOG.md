@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0
+
+- Packaged the Python standard-library runtime and its versioned JSON schemas in both host copies.
+- Added Context Builder, Checkpoint Validator and Handoff Builder for selective context, pinned revisions and verified transfer between agents.
+- Added Evidence Registry and Run Fingerprint for provenance, scoped reuse and evidence invalidation.
+- Added Research Verify to run approved checks and record when fresh verification is required.
+- Added Research Roadmap Manager and Task Router for work breakdown, dependencies, gate criteria and independent review.
+- Added Usage Tracker and paired benchmark reports with observed provenance, explicit missing data and quality checks before cost comparisons.
+
 ## 1.1.0
 
 - Added portable context management with occupancy bands, durable pre-compaction checkpoints, and cross-host resumption.
