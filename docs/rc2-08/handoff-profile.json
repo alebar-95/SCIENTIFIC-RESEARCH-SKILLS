@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "project": "research-core",
+  "tasks": {
+    "RC2-08": {
+      "milestone": "RC2-08",
+      "owner": "codex",
+      "sources": [
+        {
+          "id": "pilot-checkpoint",
+          "path": "docs/rc2-08/handoff-checkpoint.json",
+          "anchor": "/checkpoint",
+          "level": "L1",
+          "required": true
+        }
+      ],
+      "checkpoint": {
+        "source_id": "pilot-checkpoint"
+      }
+    }
+  }
+}

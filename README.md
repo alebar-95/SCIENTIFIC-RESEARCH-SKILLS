@@ -4,7 +4,7 @@ Agent Skill proprietaria per la ricerca scientifica e ingegneristica in Codex e 
 
 I progetti di riferimento sono SOL INVICTUS COMPUTE e DIGITAL, LUX-P, LUX-N, LUX-All-in, SOLARIS, MATERIA e MES. Il nucleo metodologico si usa con i simulatori, i dati e i permessi del singolo progetto.
 
-La versione stabile pubblicata è la 1.1.0. Il candidato `2.0.0-rc.7` aggiunge Usage Tracker e il confronto appaiato, con provenienza delle misure, dati mancanti espliciti e qualità valutata prima dei costi. [Audit e architettura](docs/rc2-01/README.md) · [Checkpoint RC2-07](docs/rc2-07.md)
+La versione stabile pubblicata è la 1.1.0. Il candidato `2.0.0-rc.7` aggiunge Usage Tracker e il confronto appaiato, con provenienza delle misure, dati mancanti espliciti e qualità valutata prima dei costi. [Audit e architettura](docs/rc2-01/README.md) · [Checkpoint RC2-07](docs/rc2-07.md) · [Pilota RC2-08](docs/rc2-08.md)
 
 ## Utilizzo dal Web
 

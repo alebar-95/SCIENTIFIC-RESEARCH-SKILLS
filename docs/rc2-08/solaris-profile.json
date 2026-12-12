@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "project": "SOLARIS",
+  "budget": {"limit": 8192, "unit": "bytes"},
+  "sources": [
+    {"id": "status", "level": "L0", "path": "status.json", "required": true},
+    {"id": "roadmap", "level": "L0", "path": "04_ROADMAP.md", "anchor": "S001 · Baseline spettrale e bilancio energetico"}
+  ],
+  "commands": {
+    "spectral-inputs": {
+      "argv": ["python", "-B", "-m", "unittest", "CORE.tests.test_spectral_inputs", "-v"],
+      "cwd": ".",
+      "timeout_seconds": 30,
+      "inputs": ["CORE/data/prepare_spectra.py", "CORE/data/spectra.json", "CORE/tests/test_spectral_inputs.py"]
+    }
+  },
+  "tasks": {
+    "S001-T02": {
+      "milestone": "S001",
+      "owner": "claude",
+      "state": "in_review",
+      "sources": [
+        {"id": "task-card", "level": "L1", "path": "docs/tasks/S001-T02.md",
+         "anchor": "Criteri di accettazione", "required": true}
+      ],
+      "verification": {
+        "budget_seconds": 60,
+        "checks": [
+          {"id": "spectral-inputs-smoke", "command_id": "spectral-inputs", "required": true,
+           "applicable": true, "fresh_required": true}
+        ]
+      }
+    }
+  }
+}
