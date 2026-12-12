@@ -1,9 +1,10 @@
 """Evaluate the frozen paired protocol using recorded quality and resource observations."""
 
+import json
 import random
 from fractions import Fraction
 
-from checkpoint import SHA, check_blob
+from checkpoint import SHA
 from context_builder import InvalidProfile, Unavailable, array, identifier, mapping, structured_record
 from run_fingerprint import decimal_string, require_v1
 from usage_tracker import HOSTS, METRICS, SNAPSHOTS, SURFACES, Usage, choice, digest_value, number, run_metric
@@ -62,6 +63,21 @@ def protocol(raw):
     return dict(id=name, mode=mode, approval=approval, arms=commits, pairs=pairs, weights=weights, seed=seed,
                 min_clusters=positive_int(raw.get("min_clusters"), "minimum independent clusters", 1024),
                 resamples=positive_int(raw.get("resamples"), "bootstrap resamples", 10000))
+
+
+def canonical_record(record):
+    return json.dumps(record, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+
+def frozen_protocol(git, locator, revision, current):
+    """Compare the protocol record itself, so traces may share its document after the freeze."""
+    try:
+        git.git("merge-base", "--is-ancestor", revision, git.sha)
+        contents = git.read_blob(locator["path"], revision=revision)
+        record = structured_record(contents, locator["path"], locator["anchor"], "research-benchmark")
+    except (InvalidProfile, Unavailable, ValueError, RecursionError):
+        return False
+    return canonical_record(record) == current
 
 
 def independently_scored(run):
@@ -291,8 +307,10 @@ def build(root, sha, profile_path):
         if "benchmark_source_id" not in usage.adapter:
             raise Unavailable("map a frozen benchmark protocol in the pinned profile")
         data, locator = usage.source(usage.adapter["benchmark_source_id"])
-        plan = protocol(mapping(structured_record(data, locator["path"], locator["anchor"], "research-benchmark"),
-                                "benchmark protocol"))
+        record = mapping(structured_record(data, locator["path"], locator["anchor"], "research-benchmark"),
+                         "benchmark protocol")
+        plan = protocol(record)
+        current = canonical_record(record)
         usage.ingest()
     except Unavailable as exc:
         return dict(result, state="BLOCKED", reason=str(exc))
@@ -300,9 +318,7 @@ def build(root, sha, profile_path):
 
     def frozen(revision):
         if revision not in cached:
-            cached[revision] = revision != sha and check_blob(
-                usage.git, locator["path"], revision, locator["sha256"],
-            ) == "VERIFIED"
+            cached[revision] = revision != sha and frozen_protocol(usage.git, locator, revision, current)
         return cached[revision]
 
     runs_by_pair = {}
