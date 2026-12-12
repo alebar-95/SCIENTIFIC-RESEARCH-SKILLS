@@ -39,6 +39,15 @@
         }
       }
     },
+    "usage": {
+      "description": "L2 locators for recorded usage traces and a frozen paired protocol.",
+      "type": "object",
+      "required": ["source_ids"],
+      "properties": {
+        "source_ids": {"$ref": "#/$defs/ids"},
+        "benchmark_source_id": {"$ref": "#/$defs/id"}
+      }
+    },
     "routing": {
       "type": "object",
       "properties": {

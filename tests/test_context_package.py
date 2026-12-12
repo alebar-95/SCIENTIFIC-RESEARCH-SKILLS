@@ -21,10 +21,11 @@ from test_evidence_reuse import fixture_evidence, fixture_profile, fixture_reque
 from test_research_verify import SCRIPT as VERIFY_SCRIPT, SCRIPT_BYTES as VERIFY_SCRIPT_BYTES
 from test_research_verify import check as verify_check, command as verify_command
 from test_roadmap_router import fixture_roadmap, fixture_task, map_roadmap
+from test_usage_benchmark import fixture_protocol, fixture_spec, map_usage, pair_run
 
 PUBLISHED = "7814b38d104f9025868e05490a70ed1fdb4ca436"
 PUBLISHED_REF = "refs/tags/research-core-v1.1.0^{commit}"
-RC2_05 = "4cc89d677dfbf0034ecf5dae0f9de10c4124a390"
+RC2_06 = "4c4c76f88cef1a5e308ab175c3d3923993dbf264"
 ENTRY_POINT = "scripts/research_core.py"
 
 
@@ -75,7 +76,17 @@ class ContextPackageTests(unittest.TestCase):
             task["checkpoint"] = {"source_id": "state"}
             task["sources"].append({"id": "state", "level": "L1", "path": "CURRENT_STATE.md",
                                     "anchor": "T1", "required": True})
-            profile["budget"] = {"limit": 8192, "unit": "bytes"}
+            profile["budget"] = {"limit": 24 * 1024, "unit": "bytes"}
+            map_usage(profile)
+            surfaces = [(host, surface) for host in ("codex", "claude-code") for surface in ("web", "local")]
+            specs = [fixture_spec(f"{host}-{surface}", host=host, surface=surface) for host, surface in surfaces]
+            protocol = fixture_protocol(*specs)
+            lock = json.loads((ROOT / "skills-lock.json").read_bytes())
+            core = lock["skills"]["research-core"]
+            published = json.loads(git(ROOT, "show", f"{PUBLISHED}:skills-lock.json"))
+            self.assertEqual(protocol["arms"]["A"], published["skills"]["research-core"]["current"]["commit"])
+            protocol["arms"]["B"] = core["current"]["commit"]
+            (seed / "protocol.json").write_bytes(json.dumps(protocol).encode("utf-8"))
             (seed / "research-context.json").write_bytes(json.dumps(profile).encode("utf-8"))
             (seed / "CURRENT_STATE.md").write_bytes(
                 b"# State\n\n## T1\n\n```json research-checkpoint\n"
@@ -92,6 +103,13 @@ class ContextPackageTests(unittest.TestCase):
                 fixture_evidence(request, json.loads(fingerprint), run_revision),
             ]}
             (seed / "evidence.json").write_bytes(json.dumps(registry).encode())
+            usage_runs = []
+            for spec in specs:
+                for arm in ("A", "B"):
+                    run = pair_run(research_head, run_revision, spec, arm)
+                    run["pair"]["skill_commit"] = protocol["arms"][arm]
+                    usage_runs.append(run)
+            (seed / "usage.json").write_bytes(json.dumps({"schema_version": "1.0", "runs": usage_runs}).encode())
             git(seed, "add", "--all")
             revision = commit(seed, "Record synthetic run")
             receiver = external / "receipt-project"
@@ -101,7 +119,7 @@ class ContextPackageTests(unittest.TestCase):
 
             paths = tuple(path.as_posix() for path in DESTINATIONS)
             reports = []
-            for base, layouts in ((PUBLISHED, ("host-only", "mirror")), (RC2_05, ("prior-candidate",))):
+            for base, layouts in ((PUBLISHED, ("host-only", "mirror")), (RC2_06, ("prior-candidate",))):
                 archived = git(ROOT, "archive", "--format=zip", base, "--", *paths, "skills", *TOOLKIT, raw=True)
                 with ZipFile(BytesIO(archived)) as baseline:
                     for name in layouts:
@@ -162,6 +180,8 @@ class ContextPackageTests(unittest.TestCase):
                    ("context-profile.json", ("verify",)),
                    ("context-profile.json", ("route",)),
                    ("roadmap.json", ("roadmap",)),
+                   ("usage-trace.json", ("usage",)),
+                   ("benchmark-protocol.json", ("benchmark",)),
                    ("checkpoint-record.json", ("checkpoint",)),
                    ("handoff-manifest.json", ("handoff", "build")),
                    ("evidence-records.json", ("evidence",)),
@@ -176,7 +196,8 @@ class ContextPackageTests(unittest.TestCase):
                                  "--revision", revision, "--task", "T1", isolated=True)
             data = json.loads(report)
             self.assertEqual((data["revision"], data["state"]), (revision, "COMPLETE"))
-            self.assertEqual([item["id"] for item in data["sections"]], ["roadmap", "state", "registry", "request"])
+            self.assertEqual([item["id"] for item in data["sections"]],
+                             ["roadmap", "state", "protocol", "registry", "request", "usage"])
             reports.append(report)
             check = self.python(external, entry, "checkpoint", "--project-root", str(producer),
                                 "--revision", revision, "--task", "T1", isolated=True)
@@ -212,6 +233,14 @@ class ContextPackageTests(unittest.TestCase):
             self.assertIsNone(roadmap["gates"][0]["decision"])
             route = json.loads(self.python(external, receiving_entry, "route", *args, isolated=True))
             self.assertEqual((route["state"], route["proposed_owner"]), ("COMPLETE", "producer"))
+            usage = json.loads(self.python(external, receiving_entry, "usage", *args, isolated=True))
+            self.assertEqual(len(usage["runs"]), 8)
+            self.assertTrue(all(run["dataset"] == "synthetic" for run in usage["runs"]))
+            benchmark = json.loads(self.python(external, receiving_entry, "benchmark", *project, isolated=True))
+            self.assertEqual({(row["host"], row["surface"]) for row in benchmark["cohorts"]},
+                             {("codex", "web"), ("codex", "local"), ("claude-code", "web"), ("claude-code", "local")})
+            for cohort in benchmark["cohorts"]:
+                self.assertEqual((cohort["quality"]["scored_pairs"], cohort["quality"]["state"]), (1, "HOLD"))
 
         self.assertFalse(list(target.rglob("__pycache__")))
         self.assertEqual(git(target, "status", "--porcelain"), "")

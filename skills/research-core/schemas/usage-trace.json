@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RESEARCH-CORE recorded usage trace",
+  "type": "object",
+  "required": ["schema_version", "runs"],
+  "properties": {
+    "schema_version": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "runs": {"type": "array", "maxItems": 1024, "items": {"$ref": "#/$defs/run"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"},
+    "commit": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "score": {"type": ["integer", "null"], "minimum": 0, "maximum": 2},
+    "run": {
+      "type": "object",
+      "required": ["run_id", "task_id", "host", "surface", "revision"],
+      "properties": {
+        "run_id": {"$ref": "#/$defs/id"}, "task_id": {"$ref": "#/$defs/id"},
+        "host": {"enum": ["codex", "claude-code"]}, "surface": {"enum": ["web", "local"]},
+        "revision": {"$ref": "#/$defs/commit"},
+        "dataset": {"enum": ["observed", "synthetic"], "default": "observed"},
+        "host_build": {"$ref": "#/$defs/id"}, "measurement_profile": {"$ref": "#/$defs/id"},
+        "protocol_version": {"$ref": "#/$defs/id"}, "author": {"$ref": "#/$defs/id"},
+        "activation": {"enum": ["triggered", "not_triggered", "unknown"]},
+        "outcome": {"enum": ["completed", "failed", "blocked", "refused", "aborted", "unknown"]},
+        "task_class": {"enum": ["T0", "T1", "T2", "T3", "T4"]},
+        "purpose": {"enum": ["routine", "independent", "convergence", "falsification", "regression", "diagnostic", "fresh_check"]},
+        "verification_source_id": {"$ref": "#/$defs/id"},
+        "observed": {
+          "type": "object",
+          "properties": {
+            "capability_tier": {"type": ["string", "null"]}, "model_tier": {"type": ["string", "null"]},
+            "reasoning_effort": {"type": ["string", "null"]}, "model_id": {"type": ["string", "null"]}
+          }
+        },
+        "configuration": {
+          "type": "object",
+          "properties": {
+            "environment_sha256": {"$ref": "#/$defs/digest"}, "tools_sha256": {"$ref": "#/$defs/digest"},
+            "permissions_sha256": {"$ref": "#/$defs/digest"}, "budget_sha256": {"$ref": "#/$defs/digest"},
+            "policy_sha256": {"$ref": "#/$defs/digest"}
+          }
+        },
+        "quality": {"$ref": "#/$defs/quality"},
+        "pair": {"$ref": "#/$defs/pair"},
+        "observations": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/observation"}}
+      }
+    },
+    "quality": {
+      "type": ["object", "null"],
+      "properties": {
+        "reviewers": {"type": "array", "items": {"$ref": "#/$defs/id"}, "maxItems": 64, "uniqueItems": true},
+        "record_id": {"$ref": "#/$defs/id"},
+        "hard_failure": {"type": ["boolean", "null"]},
+        "mandatory_met": {"type": ["boolean", "null"]},
+        "rubric": {
+          "type": "object",
+          "properties": {
+            "objective_gate": {"$ref": "#/$defs/score"}, "scientific_correctness": {"$ref": "#/$defs/score"},
+            "reproducibility": {"$ref": "#/$defs/score"}, "uncertainty": {"$ref": "#/$defs/score"},
+            "continuity": {"$ref": "#/$defs/score"}
+          }
+        }
+      }
+    },
+    "pair": {
+      "type": ["object", "null"],
+      "required": ["pair_id", "case_id", "arm", "repeat", "order", "skill_commit", "fixture_sha256", "protocol_revision"],
+      "properties": {
+        "pair_id": {"$ref": "#/$defs/id"}, "case_id": {"$ref": "#/$defs/id"},
+        "arm": {"enum": ["A", "B"]}, "repeat": {"type": "integer", "minimum": 1},
+        "order": {"enum": [1, 2]},
+        "skill_commit": {"$ref": "#/$defs/commit"}, "fixture_sha256": {"$ref": "#/$defs/digest"},
+        "protocol_revision": {"$ref": "#/$defs/commit"},
+        "fresh_session": {"type": ["boolean", "null"]}, "workspace_reset": {"type": ["boolean", "null"]},
+        "attestation": {
+          "type": ["object", "null"], "required": ["by", "record_id"],
+          "properties": {"by": {"$ref": "#/$defs/id"}, "record_id": {"$ref": "#/$defs/id"}}
+        }
+      }
+    },
+    "observation": {
+      "type": "object", "required": ["metric", "unit", "value", "window", "source"],
+      "properties": {
+        "metric": {"enum": [
+          "input_tokens", "output_tokens", "cached_input_tokens", "reasoning_tokens",
+          "tool_calls", "redundant_calls", "repeated_reads", "gates_accepted", "deliverables_accepted",
+          "checks_executed", "checks_reused", "wall_seconds", "duplicate_compute_seconds", "resume_seconds",
+          "activation_seconds", "preparation_seconds", "review_seconds", "maintenance_seconds", "ci_runner_seconds",
+          "verification_seconds", "storage_bytes", "quota_remaining_pct", "context_occupancy_pct"
+        ]},
+        "unit": {"enum": ["tokens", "count", "bytes", "s", "%"]},
+        "value": {"type": ["integer", "string", "null"], "minimum": 0, "maxLength": 128},
+        "missing_reason": {"$ref": "#/$defs/id"},
+        "window": {"$ref": "#/$defs/id"}, "observed_at": {"type": "string", "format": "date-time"},
+        "source": {
+          "type": "object", "required": ["kind", "id"],
+          "properties": {
+            "id": {"$ref": "#/$defs/id"},
+            "kind": {"enum": ["host_counter", "documented_trace", "manual", "verification_manifest", "fixture", "legacy_csv"]}
+          }
+        }
+      },
+      "if": {"properties": {"value": {"type": "null"}}},
+      "then": {"required": ["missing_reason"]}
+    }
+  }
+}
