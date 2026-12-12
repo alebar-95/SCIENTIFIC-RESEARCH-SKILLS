@@ -1,0 +1,149 @@
+{
+  "checkpoint": {
+    "schema_version": "1.0",
+    "project": "research-core",
+    "task_id": "RC2-08",
+    "milestone_id": "RC2-08",
+    "requirement_ids": [
+      "V05",
+      "V14",
+      "V15"
+    ],
+    "owner": "codex",
+    "objective": "Verificare trasporto, riuso degli input e rollback per il pilota SOLARIS.",
+    "scope": "Repository centrale, fixture isolata e sei file SOLARIS dal commit sorgente fissato.",
+    "environment": "Linux, Python 3.12.14, Git 2.56.1, runtime 2.0.0-rc.7 dal lock centrale.",
+    "review_state": "pending",
+    "review_requirement": "independent",
+    "claimed_paths": [
+      "docs/rc2-08.md",
+      "docs/rc2-08/solaris-profile.json",
+      "docs/rc2-08/solaris-replay.json",
+      "tests/test_solaris_pilot.py",
+      "tests/manual/solaris_snapshot.py"
+    ],
+    "git": {
+      "head": "55e7c8e614325663da2f2510114a2e09534551ef",
+      "base": "55e7c8e614325663da2f2510114a2e09534551ef",
+      "branch": "codex/rc2-08-solaris-pilot",
+      "changes": [
+        {
+          "path": "docs/rc2-08.md",
+          "owner": "codex",
+          "states": [
+            "staged"
+          ],
+          "sha256": "31883561c811d770701869bda8a21d31240b9bd1cbdf14379d1b9df99131f755"
+        },
+        {
+          "path": "docs/rc2-08/solaris-profile.json",
+          "owner": "codex",
+          "states": [
+            "staged"
+          ],
+          "sha256": "f884cef792ae5f11738e57cad87b848eafd829374bb2634fbf33c9394878341c"
+        },
+        {
+          "path": "docs/rc2-08/solaris-replay.json",
+          "owner": "codex",
+          "states": [
+            "staged"
+          ],
+          "sha256": "1d874f1ca9f358f51f7d963abc0c723dea0984fb98f00be530fabffc1cff8fb6"
+        },
+        {
+          "path": "tests/test_solaris_pilot.py",
+          "owner": "codex",
+          "states": [
+            "staged"
+          ],
+          "sha256": "7d56e08b0f195d0a4b715c65875f11ff415bb24807286afa57f112aa68f89039"
+        },
+        {
+          "path": "tests/manual/solaris_snapshot.py",
+          "owner": "codex",
+          "states": [
+            "staged"
+          ],
+          "sha256": "c6ba698d3460564c70bec83dbcaaf826fc7456173906853b8b8ed723e2d4a097"
+        }
+      ]
+    },
+    "artifacts": [
+      {
+        "id": "pilot-report",
+        "path": "docs/rc2-08.md",
+        "sha256": "31883561c811d770701869bda8a21d31240b9bd1cbdf14379d1b9df99131f755"
+      },
+      {
+        "id": "solaris-profile",
+        "path": "docs/rc2-08/solaris-profile.json",
+        "sha256": "f884cef792ae5f11738e57cad87b848eafd829374bb2634fbf33c9394878341c"
+      },
+      {
+        "id": "solaris-replay",
+        "path": "docs/rc2-08/solaris-replay.json",
+        "sha256": "1d874f1ca9f358f51f7d963abc0c723dea0984fb98f00be530fabffc1cff8fb6"
+      },
+      {
+        "id": "pilot-fixture",
+        "path": "tests/test_solaris_pilot.py",
+        "sha256": "7d56e08b0f195d0a4b715c65875f11ff415bb24807286afa57f112aa68f89039"
+      },
+      {
+        "id": "source-replay",
+        "path": "tests/manual/solaris_snapshot.py",
+        "sha256": "c6ba698d3460564c70bec83dbcaaf826fc7456173906853b8b8ed723e2d4a097"
+      }
+    ],
+    "gates": [
+      {
+        "id": "RC2-08-adoption",
+        "criterion": "Ricevuta indipendente, verifica locale del mapping e approvazione del titolare.",
+        "outcome": "HOLD"
+      }
+    ],
+    "claims": [
+      {
+        "id": "solaris-managed-baseline",
+        "claim_type": "fact_from_source",
+        "verification_state": "51 percorsi Git coincidono con la 1.1.0",
+        "criterion_outcome": "osservato"
+      },
+      {
+        "id": "spectral-inputs-software",
+        "claim_type": "measurement",
+        "verification_state": "5 test software eseguiti con esito positivo",
+        "criterion_outcome": "verifica input"
+      }
+    ],
+    "tests": [
+      {
+        "id": "solaris-spectral-inputs",
+        "outcome": "PASS, 5 test dallo snapshot fissato, executed_now"
+      },
+      {
+        "id": "solaris-pilot-fixture",
+        "outcome": "PASS, aggiornamento e revert con verifica delle copie e del mirror"
+      }
+    ],
+    "decisions": [
+      "Riutilizzare il candidato fissato da RC2-07. Tracciare l’adozione come decisione locale."
+    ],
+    "assumptions": [
+      "Lo SHA sorgente e l’accesso a SOLARIS si riconfermano prima di un’adozione locale."
+    ],
+    "errors": [
+      "Nella prima esecuzione la fixture confrontava la baseline con il lock corrente. La ripetizione usa la relativa baseline."
+    ],
+    "counterexamples": [
+      "Copia gestita modificata e SHA errato del ricevente bloccano nella fixture."
+    ],
+    "approvals": [],
+    "blockers": [],
+    "commands": [
+      "python -B -m unittest discover -s tests -p test_solaris_pilot.py -v"
+    ],
+    "next_action": "Verificare il manifest dal checkout Claude sullo SHA consegnato, rieseguire la fixture e rivedere il rapporto RC2-08."
+  }
+}

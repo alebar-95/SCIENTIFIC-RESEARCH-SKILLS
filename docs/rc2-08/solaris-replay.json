@@ -1,0 +1,64 @@
+{
+  "source_revision": "f71c12e1c114b4fe640854e8edfc603787dab6a1",
+  "snapshot_revision": "7aba04dc5ea299f574475000b2db80216cbc2e74",
+  "sources": {
+    "04_ROADMAP.md": {
+      "git_blob": "ed569120983ee2fd46524142adfbb9e76ffa58f3",
+      "sha256": "2965ebd26f1b25fae12c345af293cc15734c6cf13ea8d54de239e65ff4e4eb8e"
+    },
+    "docs/tasks/S001-T02.md": {
+      "git_blob": "4668803fd4a3fd47598324130473983260f688f6",
+      "sha256": "f317703dc572e3419afdfdecfbebaec7dd10a8a48cbb1cac887efc72156119ba"
+    },
+    "status.json": {
+      "git_blob": "9cc32e5c4f48523dbdc25a0ba470512f09568e42",
+      "sha256": "c4f5f7bbcef47f1e0f94a52b1c6950e8cafd1c5cc4b691adcc6f2f64685e1a5a"
+    },
+    "CORE/data/prepare_spectra.py": {
+      "git_blob": "032635b10a62d2841db443066b2073b742de078b",
+      "sha256": "9f366790a0658e1bb1657cb787f9ab8d044ddbe6050ecb6dbe657a8946b4fc86"
+    },
+    "CORE/data/spectra.json": {
+      "git_blob": "19d8c81fecb06a5cc6192d5b65fa79252c15d5d3",
+      "sha256": "ae98c4994969e0b6f65601fcb41b80a1c0bb838ded021bec7f331678f0121803"
+    },
+    "CORE/tests/test_spectral_inputs.py": {
+      "git_blob": "a2baeae682a229a749648df96c7e2614f8f9b288",
+      "sha256": "af0b5b8d8126117148df9bbe7e23580ba358240d58c602c79ecac46be6ac3cf2"
+    }
+  },
+  "managed_baseline": {
+    "published_snapshot": "7814b38d104f9025868e05490a70ed1fdb4ca436",
+    "compared_paths": 51,
+    "differences": []
+  },
+  "candidate_commit": "f6746073db9915d09858dc7b2fa5e37406dbcc5b",
+  "launcher_python": "3.12.14",
+  "context_state": "COMPLETE",
+  "verify_state": "PASS",
+  "observed_context": {
+    "sources": [
+      "roadmap",
+      "status",
+      "task-card"
+    ],
+    "size_bytes": 2391,
+    "budget_bytes": 8192,
+    "budget_status": "WITHIN_BUDGET"
+  },
+  "observed_verify": {
+    "check_id": "spectral-inputs-smoke",
+    "tool_version": "3.12.14",
+    "evidence_origin": "executed_now",
+    "exit_code": 0,
+    "stage_gate_decision": null,
+    "test_cases_passed": [
+      "test_cache_and_hashes_offline",
+      "test_invalid_samples",
+      "test_manifest_numbers_independent_of_json_type",
+      "test_units_columns_and_nonuniform_trapezoids",
+      "test_wrong_terrestrial_column"
+    ],
+    "unittest_log_sha256": "8c5542e9b65277d418d778404f081250fa85620f00894226fd512b4b5f4714dd"
+  }
+}

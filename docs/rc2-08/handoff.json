@@ -1,0 +1,130 @@
+{
+  "artifacts": [
+    {
+      "id": "pilot-fixture",
+      "path": "tests/test_solaris_pilot.py",
+      "required": true,
+      "revision": "d6560b4cff8ebaf07738074934c72e66fba537a1",
+      "sha256": "7d56e08b0f195d0a4b715c65875f11ff415bb24807286afa57f112aa68f89039",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "pilot-report",
+      "path": "docs/rc2-08.md",
+      "required": true,
+      "revision": "d6560b4cff8ebaf07738074934c72e66fba537a1",
+      "sha256": "31883561c811d770701869bda8a21d31240b9bd1cbdf14379d1b9df99131f755",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "solaris-profile",
+      "path": "docs/rc2-08/solaris-profile.json",
+      "required": true,
+      "revision": "d6560b4cff8ebaf07738074934c72e66fba537a1",
+      "sha256": "f884cef792ae5f11738e57cad87b848eafd829374bb2634fbf33c9394878341c",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "solaris-replay",
+      "path": "docs/rc2-08/solaris-replay.json",
+      "required": true,
+      "revision": "d6560b4cff8ebaf07738074934c72e66fba537a1",
+      "sha256": "1d874f1ca9f358f51f7d963abc0c723dea0984fb98f00be530fabffc1cff8fb6",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "source-replay",
+      "path": "tests/manual/solaris_snapshot.py",
+      "required": true,
+      "revision": "d6560b4cff8ebaf07738074934c72e66fba537a1",
+      "sha256": "c6ba698d3460564c70bec83dbcaaf826fc7456173906853b8b8ed723e2d4a097",
+      "status": "VERIFIED"
+    }
+  ],
+  "checkpoint": {
+    "anchor": "/checkpoint",
+    "path": "docs/rc2-08/handoff-checkpoint.json",
+    "revision": "d6560b4cff8ebaf07738074934c72e66fba537a1",
+    "sha256": "04f3a2dd290e43a6f3c04cbd0002b0d21dc02f0eef332b68204bb708786dc726"
+  },
+  "gate_ids": [
+    "RC2-08-adoption"
+  ],
+  "kind": "research-handoff",
+  "milestone_id": "RC2-08",
+  "next_action": {
+    "pointer": "/next_action",
+    "source": "checkpoint"
+  },
+  "producer_changes": [
+    {
+      "owner": "codex",
+      "path": "docs/rc2-08.md",
+      "required": true,
+      "sha256": "31883561c811d770701869bda8a21d31240b9bd1cbdf14379d1b9df99131f755",
+      "states": [
+        "staged"
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "owner": "codex",
+      "path": "docs/rc2-08/solaris-profile.json",
+      "required": true,
+      "sha256": "f884cef792ae5f11738e57cad87b848eafd829374bb2634fbf33c9394878341c",
+      "states": [
+        "staged"
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "owner": "codex",
+      "path": "docs/rc2-08/solaris-replay.json",
+      "required": true,
+      "sha256": "1d874f1ca9f358f51f7d963abc0c723dea0984fb98f00be530fabffc1cff8fb6",
+      "states": [
+        "staged"
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "owner": "codex",
+      "path": "tests/manual/solaris_snapshot.py",
+      "required": true,
+      "sha256": "c6ba698d3460564c70bec83dbcaaf826fc7456173906853b8b8ed723e2d4a097",
+      "states": [
+        "staged"
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "owner": "codex",
+      "path": "tests/test_solaris_pilot.py",
+      "required": true,
+      "sha256": "7d56e08b0f195d0a4b715c65875f11ff415bb24807286afa57f112aa68f89039",
+      "states": [
+        "staged"
+      ],
+      "status": "VERIFIED"
+    }
+  ],
+  "profile": {
+    "path": "docs/rc2-08/handoff-profile.json",
+    "sha256": "5f9d48d637124d6b3ea33d9a3ead6fde6b8a90c226d5efb583edb93540557e5e"
+  },
+  "project": "research-core",
+  "recipient": "claude",
+  "recipient_access": "UNVERIFIED",
+  "requirement_ids": [
+    "V05",
+    "V14",
+    "V15"
+  ],
+  "review_requirement": "independent",
+  "review_state": "pending",
+  "revision": "d6560b4cff8ebaf07738074934c72e66fba537a1",
+  "schema_version": "1.0",
+  "sender": "codex",
+  "state": "COMPLETE",
+  "task_id": "RC2-08"
+}
