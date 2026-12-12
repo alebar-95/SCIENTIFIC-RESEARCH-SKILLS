@@ -17,6 +17,7 @@ from mirror import LEGACY, TOOLKIT
 
 REPO = "test-team/project"
 TAG = "research-core-v1.1.0"
+PUBLISHED = "7814b38d104f9025868e05490a70ed1fdb4ca436"
 REF = "refs/heads/research-core/rollout-v1.1.0"
 PILOT_BASE = "90109403a39645b5859bc67cf93311ec55e9a159"
 REHEARSAL_TAG = "research-core-v2.0.0"
@@ -84,16 +85,16 @@ class RolloutTests(unittest.TestCase):
     def branch(self):
         return GIT(self.remote, "for-each-ref", "--format=%(refname)", REF)
 
-    def install_legacy_package(self):
+    def install_legacy_package(self, revision=LEGACY, message="Approved v1.0.0 package"):
         paths = (*TOOLKIT, "skills/research-core", "skills/verification-before-completion",
                  ".agents/skills/research-core", ".agents/skills/verification-before-completion",
                  ".claude/skills/research-core", ".claude/skills/verification-before-completion")
-        snapshot = GIT(ROOT, "ls-tree", "-r", "--name-only", LEGACY, "--", *paths).splitlines()
+        snapshot = GIT(ROOT, "ls-tree", "-r", "--name-only", revision, "--", *paths).splitlines()
         for name in snapshot:
             path = self.seed / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(GIT(ROOT, "show", f"{LEGACY}:{name}", raw=True))
-        self.commit_base("Approved v1.0.0 package")
+            path.write_bytes(GIT(ROOT, "show", f"{revision}:{name}", raw=True))
+        self.commit_base(message)
 
     def verify_local_package(self, ref):
         project = self.path / "merged-preview"
@@ -140,10 +141,12 @@ class RolloutTests(unittest.TestCase):
         GIT(central, "tag", "--no-sign", REHEARSAL_TAG, release)
         rollout.verify_git_tree(central, next(s.current for s in load_lock(central) if s.name == "research-core"))
         rollout.verify_git_payload(central, central, release)
-        return central, release
+        return central, release, promoted
 
     def test_release_rehearsal_selects_zero_then_one_and_reuses_the_pr(self):
-        central, release = self.rehearse_promotion()
+        # Every registered project runs the published 1.1.0 with a local mirror.
+        self.install_legacy_package(PUBLISHED, "Approved v1.1.0 package")
+        central, release, promoted = self.rehearse_promotion()
         report = self.path / "prepare-output"
         other = "test-team/other-project"
         target_head = GIT(self.remote, "rev-parse", "refs/heads/main")
@@ -184,6 +187,12 @@ class RolloutTests(unittest.TestCase):
 
             source = self.path / "release"
             GIT(central, "worktree", "add", "--quiet", "--detach", str(source), release)
+            # The installed mirror is matched through the published tag. The workflow checks out
+            # the release with fetch-depth 0, which brings tags; without it delivery stops early.
+            with tempfile.TemporaryDirectory(dir=self.path) as workspace:
+                with self.assertRaises(rollout.subprocess.CalledProcessError):
+                    rollout.deliver(source, REPO, REHEARSAL_TAG, release, True, Path(workspace))
+            GIT(central, "tag", "--no-sign", TAG, PUBLISHED)
             for dry_run, outcome in ((True, "would-open"), (False, "opened"), (False, "already-open")):
                 with tempfile.TemporaryDirectory(dir=self.path) as workspace:
                     state, _ = rollout.deliver(source, REPO, REHEARSAL_TAG, release, dry_run, Path(workspace))
@@ -195,6 +204,10 @@ class RolloutTests(unittest.TestCase):
             self.assertEqual(GIT(self.remote, "show", f"{installed}:AGENTS.md"), "project instructions")
             self.assertEqual(GIT(self.remote, "rev-parse", "refs/heads/main"), target_head)
             self.assertEqual(self.publish_calls, 1)
+            for path in ("skills/research-core/SKILL.md", *TOOLKIT):
+                expected = promoted if path.endswith("SKILL.md") else GIT(central, "show", f"{release}:{path}", raw=True)
+                self.assertEqual(GIT(self.remote, "show", f"{installed}:{path}", raw=True), expected)
+            self.verify_local_package(installed.removeprefix("refs/heads/"))
             received = self.path / "received"
             GIT(self.path, "clone", "--quiet", "--single-branch", "--branch", installed.removeprefix("refs/heads/"),
                 str(self.remote), str(received))
